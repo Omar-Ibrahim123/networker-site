@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NetWorker badge prototype</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <span class="tag">Prototype</span>
+  </div>
+  <h1 style="font-size:34px;font-weight:900;font-stretch:110%">Tap a badge. Connect both ways.</h1>
+  <div id="paired" hidden class="section">
+    <div class="saved" role="status">This phone is paired with your badge.</div>
+    <a class="btn primary" href="/list">My contacts</a>
+    <div class="row"><a class="btn" id="mybadge" href="/">My badge</a><a class="btn" href="/me">Edit my profile</a></div>
+    <p class="muted">Tap anyone’s NetWorker badge, or scan its QR code, and you’ll both be added to each other’s contacts.</p>
+  </div>
+  <div id="unpaired" class="section">
+    <div class="callout">
+      <b>How it works</b>
+      <span>1. Tap your own NetWorker badge and add your LinkedIn and socials. That pairs this phone with your badge.</span>
+      <span>2. Tap anyone else’s badge. You’re both added to each other’s contacts.</span>
+      <span>3. Add a private note so you remember why to follow up.</span>
+    </div>
+    <p class="muted">Don’t have a badge yet? You can look at a sample one.</p>
+    <a class="btn" href="/s/56Z3CY">See a sample badge</a>
+  </div>
+  <a class="muted" href="https://networker-waterloo.vercel.app" style="text-align:center">About NetWorker</a>
+  <p class="foot">NetWorker prototype</p>
+</main>
+<script src="/app.js"></script>
+<script>
+(function () {
+  var me = NW.me();
+  document.getElementById('paired').hidden = !me;
+  document.getElementById('unpaired').hidden = !!me;
+  if (me) document.getElementById('mybadge').href = '/s/' + me.code;
+})();
+</script>
+</body>
+</html>

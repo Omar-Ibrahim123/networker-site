@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NetWorker admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+<style>
+input[type=password]{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:16px var(--body)}
+select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:16px var(--body)}
+.btn.danger{border-color:var(--not);color:var(--not)}
+.btn.danger.solid{background:var(--not);color:#fff}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.panel h2{font-size:20px}
+.ok{color:var(--strong);font-size:14px}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <a class="muted" href="#" id="signout" hidden>Lock admin</a>
+  </div>
+
+  <section class="section" id="login">
+    <p class="eyebrow">Admin</p>
+    <h1 style="font-size:32px;font-weight:900;font-stretch:110%">Enter the admin key</h1>
+    <p class="muted">It's the ADMIN_KEY value set in Vercel. This tab remembers it until you close it.</p>
+    <form id="lform" class="form" novalidate>
+      <div class="field"><label for="k">Admin key</label><input id="k" type="password" autocomplete="current-password" required></div>
+      <p class="err" id="lerr" role="alert"></p>
+      <button class="btn primary" type="submit">Unlock</button>
+    </form>
+  </section>
+
+  <section class="section" id="panel" hidden>
+    <p class="eyebrow" id="eventline">Admin</p>
+    <h1 style="font-size:32px;font-weight:900;font-stretch:110%">Event tools</h1>
+
+    <div class="panel">
+      <h2>Live dashboard</h2>
+      <p class="muted">Open this on the laptop connected to the screen. Press F for full screen.</p>
+      <div class="row">
+        <div class="field"><label for="goal">Goal</label><input id="goal" type="text" inputmode="numeric" value="100"></div>
+        <div class="field"><label for="host">Host name <span class="opt">optional</span></label><input id="host" type="text" placeholder="e.g. Communitech"></div>
+      </div>
+      <a class="btn primary" id="openlive" href="/live?goal=100" target="_blank" rel="noopener">Open live dashboard</a>
+    </div>
+
+    <div class="panel">
+      <h2>Report and stickers</h2>
+      <div class="row"><a class="btn" href="/report" target="_blank" rel="noopener">Open report</a><a class="btn" href="/print" target="_blank" rel="noopener">Sticker sheet</a></div>
+    </div>
+
+    <div class="panel">
+      <h2>Reset one badge</h2>
+      <p class="muted">Deletes that badge's profile and every connection to or from it. The sticker can then be set up again.</p>
+      <div class="field"><label for="badge">Badge</label><select id="badge"></select></div>
+      <div class="confirm" id="c1" hidden>
+        <b>Reset <span id="c1code"></span>?</b><span class="muted">This deletes its profile and connections. It can't be undone.</span>
+        <div class="row"><button class="btn" type="button" id="c1no">Cancel</button><button class="btn danger solid" type="button" id="c1yes">Yes, reset it</button></div>
+      </div>
+      <button class="btn danger" type="button" id="reset1">Reset this badge</button>
+      <p class="ok" id="r1msg" role="status"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Reset the whole event</h2>
+      <p class="muted">Deletes every profile, connection and note, and sets the live numbers back to zero. Sample profiles stay. Everyone's phone becomes unpaired.</p>
+      <div class="confirm" id="c2" hidden>
+        <b>Delete all event data?</b><span class="muted">This can't be undone. Type RESET to confirm.</span>
+        <input type="text" id="c2text" autocomplete="off" autocapitalize="characters" aria-label="Type RESET to confirm">
+        <div class="row"><button class="btn" type="button" id="c2no">Cancel</button><button class="btn danger solid" type="button" id="c2yes">Delete everything</button></div>
+      </div>
+      <button class="btn danger" type="button" id="reset2">Reset the event</button>
+      <p class="ok" id="r2msg" role="status"></p>
+    </div>
+    <p class="err" id="perr" role="alert"></p>
+  </section>
+  <p class="foot">NetWorker prototype admin</p>
+</main>
+<script>
+(function () {
+  var KEY = 'nw_admin_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  function getKey() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setKey(k) { try { k ? sessionStorage.setItem(KEY, k) : sessionStorage.removeItem(KEY); } catch (e) {} }
+  function call(action, body) {
+    return fetch('/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action, adminKey: getKey() }, body || {})) })
+      .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); });
+  }
+
+  function unlock(k) {
+    setKey(k);
+    return call('admin-check').then(function (r) {
+      if (!r.ok) { setKey(''); $('lerr').textContent = r.error || 'Couldn\u2019t unlock.'; return; }
+      $('login').hidden = true; $('panel').hidden = false; $('signout').hidden = false;
+      $('eventline').textContent = 'Admin \u00b7 ' + r.eventName + ' (' + r.event + ')' + (r.liveNames ? ' \u00b7 first names ON' : '');
+    }).catch(function () { $('lerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; });
+  }
+  $('lform').addEventListener('submit', function (e) { e.preventDefault(); $('lerr').textContent = ''; unlock($('k').value.trim()); });
+  $('signout').addEventListener('click', function (e) { e.preventDefault(); setKey(''); location.reload(); });
+  if (getKey()) unlock(getKey());
+
+  function liveUrl() {
+    var g = parseInt($('goal').value, 10) || 100, h = $('host').value.trim();
+    return '/live?goal=' + g + (h ? '&host=' + encodeURIComponent(h) : '');
+  }
+  ['goal', 'host'].forEach(function (id) { $(id).addEventListener('input', function () { $('openlive').href = liveUrl(); }); });
+
+  fetch('/codes.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    var samples = c.samples || {};
+    $('badge').innerHTML = c.codes.filter(function (x) { return !samples[x]; }).map(function (x) { return '<option>' + x + '</option>'; }).join('');
+  });
+
+  $('reset1').addEventListener('click', function () { $('c1code').textContent = $('badge').value; $('c1').hidden = false; $('reset1').hidden = true; $('r1msg').textContent = ''; });
+  $('c1no').addEventListener('click', function () { $('c1').hidden = true; $('reset1').hidden = false; });
+  $('c1yes').addEventListener('click', function () {
+    var code = $('badge').value; $('c1yes').disabled = true;
+    call('admin-reset-badge', { code: code }).then(function (r) {
+      $('c1yes').disabled = false; $('c1').hidden = true; $('reset1').hidden = false;
+      if (r.ok) $('r1msg').textContent = 'Badge ' + code + ' is blank again.'; else $('perr').textContent = r.error || 'Couldn\u2019t reset.';
+    }).catch(function () { $('c1yes').disabled = false; $('perr').textContent = 'Couldn\u2019t reach NetWorker.'; });
+  });
+
+  $('reset2').addEventListener('click', function () { $('c2').hidden = false; $('reset2').hidden = true; $('c2text').value = ''; $('c2text').focus(); $('r2msg').textContent = ''; });
+  $('c2no').addEventListener('click', function () { $('c2').hidden = true; $('reset2').hidden = false; });
+  $('c2yes').addEventListener('click', function () {
+    if ($('c2text').value.trim().toUpperCase() !== 'RESET') { $('perr').textContent = 'Type RESET to confirm.'; return; }
+    $('perr').textContent = ''; $('c2yes').disabled = true;
+    call('admin-reset', { confirm: 'RESET' }).then(function (r) {
+      $('c2yes').disabled = false; $('c2').hidden = true; $('reset2').hidden = false;
+      if (r.ok) $('r2msg').textContent = 'Done. Deleted ' + r.deleted + ' files. The live numbers are back to zero.'; else $('perr').textContent = r.error || 'Couldn\u2019t reset.';
+    }).catch(function () { $('c2yes').disabled = false; $('perr').textContent = 'Couldn\u2019t reach NetWorker.'; });
+  });
+})();
+</script>
+</body>
+</html>

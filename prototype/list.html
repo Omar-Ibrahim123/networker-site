@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My contacts · NetWorker</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <span class="eyebrow" id="total"></span>
+  </div>
+  <a class="btn" href="/">&larr; Back to home</a>
+  <h1 style="font-size:32px;font-weight:900;font-stretch:110%">My contacts</h1>
+  <div class="row" id="actions" hidden>
+    <button class="btn primary" type="button" id="dl">Download CSV</button>
+    <button class="btn" type="button" id="cp">Copy CSV</button>
+  </div>
+  <p class="muted" id="status" aria-live="polite"></p>
+  <div class="list" id="list"><p class="muted">Loading your contacts…</p></div>
+  <p class="foot">NetWorker prototype</p>
+</main>
+<script src="/app.js"></script>
+<script>
+(function () {
+  var list = document.getElementById('list'), status = document.getElementById('status'), contacts = [];
+  if (!NW.me()) {
+    list.innerHTML = '<div class="callout"><b>Pair this phone first</b><span>Tap your own NetWorker badge and set it up. After that, everyone you connect with shows up here.</span></div>';
+    return;
+  }
+  NW.api('list').then(function (r) {
+    if (r.httpStatus === 401) {
+      NW.clearMe();
+      list.innerHTML = '<div class="callout"><b>This phone isn\u2019t paired anymore</b><span>Tap your own NetWorker badge to see it again.</span></div>';
+      return;
+    }
+    contacts = r.contacts || [];
+    document.getElementById('total').textContent = contacts.length + (contacts.length === 1 ? ' contact' : ' contacts');
+    document.getElementById('actions').hidden = !contacts.length;
+    if (!contacts.length) {
+      list.innerHTML = '<div class="item"><span class="nm">No contacts yet</span><span class="sub">Tap someone\u2019s NetWorker badge, or scan its QR code, and you\u2019ll both be added to each other\u2019s contacts.</span></div>';
+      return;
+    }
+    list.innerHTML = contacts.map(function (c) {
+      return '<a class="item" href="/s/' + NW.esc(c.code) + '">' +
+        '<span class="head"><span class="nm">' + NW.esc(c.name) + '</span>' + (c.sample ? '<span class="tag">Sample</span>' : '') + '</span>' +
+        '<span class="sub">' + NW.esc([c.headline, c.org].filter(Boolean).join(' \u00b7 ')) + '</span>' +
+        (c.note ? '<span class="note">' + NW.esc(c.note) + '</span>' : '') +
+        '<span class="how">' + (c.how === 'them' ? 'They tapped your badge' : 'You tapped their badge') + ' \u00b7 ' + NW.esc(NW.time(c.savedAt)) + '</span>' +
+      '</a>';
+    }).join('');
+  }).catch(function () { list.innerHTML = '<p class="muted">Couldn\u2019t load your contacts. Check your connection and reload.</p>'; });
+
+  document.getElementById('dl').addEventListener('click', function () {
+    var blob = new Blob([NW.csv(contacts)], { type: 'text/csv' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'networker-contacts.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    status.textContent = 'Downloaded networker-contacts.csv';
+  });
+  document.getElementById('cp').addEventListener('click', function () {
+    try {
+      navigator.clipboard.writeText(NW.csv(contacts)).then(function () { status.textContent = 'Copied. Paste it into any spreadsheet.'; },
+        function () { status.textContent = 'Your browser blocked copying. Use Download CSV instead.'; });
+    } catch (e) { status.textContent = 'Your browser blocked copying. Use Download CSV instead.'; }
+  });
+})();
+</script>
+</body>
+</html>

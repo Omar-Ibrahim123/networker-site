@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetWorker event report</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+<style>
+.page{max-width:860px}
+input[type=password],input.t{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:16px var(--body)}
+.head{display:grid;gap:6px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.head h1{font-size:40px;font-weight:900;font-stretch:110%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:2px}
+.kpi b{font-family:var(--display);font-weight:900;font-stretch:110%;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--muted)}
+.chartbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.chartbox h2{font-size:20px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:200px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;min-width:0}
+.bars i{display:block;background:#9A6A00;border-radius:4px 4px 0 0}
+.bars div:hover i,.bars div:focus i{background:var(--ink)}
+.bars .tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ground);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2}
+.bars div:hover .tip,.bars div:focus .tip{display:block}
+.axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-size:14px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+@media print{
+  body{background:#fff;color:#121A16;padding:0}
+  .noprint{display:none!important}
+  .kpi,.chartbox{border-color:#ccc;break-inside:avoid}
+  details{display:block}details>*{display:block}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="top noprint">
+    <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <a class="muted" href="/admin">Admin</a>
+  </div>
+
+  <section class="section noprint" id="login" hidden>
+    <h1 style="font-size:32px;font-weight:900;font-stretch:110%">Event report</h1>
+    <p class="muted">Enter the admin key to see the report.</p>
+    <form id="lform" class="form" novalidate>
+      <div class="field"><label for="k">Admin key</label><input id="k" type="password" autocomplete="current-password" required></div>
+      <p class="err" id="lerr" role="alert"></p>
+      <button class="btn primary" type="submit">Show report</button>
+    </form>
+  </section>
+
+  <section class="section" id="rep" hidden>
+    <div class="row noprint" style="grid-template-columns:2fr 1fr 1fr;align-items:end">
+      <div class="field"><label for="host">Host name on the report <span class="opt">optional</span></label><input class="t" id="host" type="text" placeholder="e.g. Communitech"></div>
+      <button class="btn" type="button" id="refresh">Refresh</button>
+      <button class="btn primary" type="button" id="print">Print or save PDF</button>
+    </div>
+    <div class="head">
+      <p class="eyebrow" id="hostline">NetWorker event report</p>
+      <h1 id="title">Event report</h1>
+      <p class="muted" id="when"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="chartbox">
+      <h2>Connections every 15 minutes</h2>
+      <div id="chart"></div>
+      <details><summary>Show as a table</summary><table id="tbl"></table></details>
+    </div>
+    <p class="note">Totals only. NetWorker never shows hosts who connected with whom, or anyone's notes. A connection is counted once per pair of people, no matter who tapped first. Badge views are approximate.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var KEY = 'nw_admin_v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('host')) $('host').value = qs.get('host').slice(0, 40);
+  function getKey() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setKey(k) { try { k ? sessionStorage.setItem(KEY, k) : sessionStorage.removeItem(KEY); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-CA'); }
+  function t(iso) { return new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }); }
+  function d(iso) { return new Date(iso).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); }
+  var data = null;
+
+  function load() {
+    return fetch('/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin-report', adminKey: getKey() }) })
+      .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
+      .then(function (r) {
+        if (r.httpStatus !== 200) { setKey(''); $('login').hidden = false; $('rep').hidden = true; $('lerr').textContent = r.error || 'Couldn\u2019t load the report.'; return; }
+        data = r; $('login').hidden = true; $('rep').hidden = false; render();
+      }).catch(function () { $('lerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; $('login').hidden = false; });
+  }
+
+  function render() {
+    var r = data, host = $('host').value.trim();
+    $('hostline').textContent = host ? host + ' \u00b7 NetWorker event report' : 'NetWorker event report';
+    $('title').textContent = r.eventName || 'Event report';
+    document.title = (host ? host + ' \u2013 ' : '') + (r.eventName || 'Event') + ' report';
+    $('when').textContent = r.firstActivity ? d(r.firstActivity) + ', ' + t(r.firstActivity) + ' to ' + t(r.lastActivity) : 'No activity yet.';
+    var b = r.busiest;
+    var kpis = [
+      [fmt(r.claimed), 'people set up a badge'],
+      [fmt(r.connections), 'connections made'],
+      [r.perActive, 'connections per active person'],
+      [r.pctAtLeast3 + '%', 'of people set up made 3 or more connections'],
+      [b ? t(b.at) : '\u2013', b ? 'busiest 15 minutes (' + fmt(b.n) + ' connections)' : 'busiest 15 minutes'],
+      [fmt(r.views.owner + r.views.paired + r.views.public), 'badge taps and scans']
+    ];
+    $('kpis').innerHTML = kpis.map(function (k) { return '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>'; }).join('');
+
+    var q = r.perQuarterHour || [];
+    if (!q.length) { $('chart').innerHTML = '<p class="muted">No connections yet.</p>'; $('tbl').innerHTML = ''; return; }
+    var max = Math.max.apply(null, q.map(function (x) { return x.n; }).concat([1]));
+    $('chart').innerHTML = '<div class="bars" role="img" aria-label="Bar chart of connections per 15 minutes">' + q.map(function (x) {
+      return '<div tabindex="0"><span class="tip">' + t(x.at) + ': ' + fmt(x.n) + '</span><i style="height:' + (x.n / max * 92) + '%"></i></div>';
+    }).join('') + '</div><div class="axis"><span>' + t(q[0].at) + '</span><span>' + t(q[q.length - 1].at) + '</span></div>';
+    $('tbl').innerHTML = '<tr><th>Starting at</th><th class="n">Connections</th></tr>' + q.map(function (x) { return '<tr><td>' + t(x.at) + '</td><td class="n">' + fmt(x.n) + '</td></tr>'; }).join('');
+  }
+
+  $('lform').addEventListener('submit', function (e) { e.preventDefault(); $('lerr').textContent = ''; setKey($('k').value.trim()); load(); });
+  $('host').addEventListener('input', function () { if (data) render(); });
+  $('refresh').addEventListener('click', load);
+  $('print').addEventListener('click', function () { window.print(); });
+  if (getKey()) load(); else $('login').hidden = false;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "networker-badges",
+  "private": true,
+  "version": "0.2.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  },
+  "scripts": {
+    "test": "node --test test/api.test.js",
+    "dev": "node test/dev-server.js"
+  }
+}
