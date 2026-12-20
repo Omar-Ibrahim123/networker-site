@@ -9,7 +9,7 @@
     "@vercel/blob": "2.9.0"
   },
   "scripts": {
-    "test": "node --test test/api.test.js",
+    "test": "node --test test/api.test.js test/li.test.js",
     "dev": "node test/dev-server.js"
   }
 }

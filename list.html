@@ -49,12 +49,12 @@
       return;
     }
     list.innerHTML = contacts.map(function (c) {
-      return '<a class="item" href="/s/' + NW.esc(c.code) + '">' +
+      return '<a class="item has-face" href="/s/' + NW.esc(c.code) + '">' + NW.face(c) + '<span class="item-body">' +
         '<span class="head"><span class="nm">' + NW.esc(c.name) + '</span>' + (c.sample ? '<span class="tag">Sample</span>' : '') + '</span>' +
         '<span class="sub">' + NW.esc([c.headline, c.org].filter(Boolean).join(' \u00b7 ')) + '</span>' +
         (c.note ? '<span class="note">' + NW.esc(c.note) + '</span>' : '') +
         '<span class="how">' + (c.how === 'them' ? 'They tapped your badge' : 'You tapped their badge') + ' \u00b7 ' + NW.esc(NW.time(c.savedAt)) + '</span>' +
-      '</a>';
+      '</span></a>';
     }).join('');
   }).catch(function () { list.innerHTML = '<p class="muted">Couldn\u2019t load your contacts. Check your connection and reload.</p>'; });
 

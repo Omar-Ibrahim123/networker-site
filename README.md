@@ -25,8 +25,14 @@ Plain HTML pages and one Node function (`api/nw.js`). No build step.
 | `EVENT` | Optional | Short id for the event, e.g. `communitech-iwd-2027`. Each id gets its own totals. Default `demo`. |
 | `EVENT_NAME` | Optional | The name shown on the dashboard and report. Default "NetWorker prototype". |
 | `LIVE_NAMES` | Leave unset | `on` shows first names of recent connections on `/live`. Ask before turning on. |
+| `LINKEDIN_CLIENT_ID` | Optional | From the LinkedIn app's Auth tab. With the secret below, shows "Fill in with LinkedIn" on badge setup and My profile. |
+| `LINKEDIN_CLIENT_SECRET` | Optional | Same tab. Secret: paste it only here. |
 
 Environment variables only take effect after the next deploy.
+
+## Fill in with LinkedIn
+
+`api/li.js` uses LinkedIn's self-serve "Sign In with LinkedIn using OpenID Connect". It fills name, email and photo. LinkedIn doesn't hand out the profile link on that product, so people still paste their link (or just their username) into the LinkedIn box. Nothing from LinkedIn is stored unless the person presses Save; photos are only accepted from `media.licdn.com`. In the LinkedIn app, add `https://networker-badges.vercel.app/api/li` as an Authorized redirect URL. Photos show on the badge card and as faces in My contacts (initials when there's no photo).
 
 ## How the numbers are kept
 

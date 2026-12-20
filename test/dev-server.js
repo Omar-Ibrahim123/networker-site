@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { handler, blob } = require('./load-api')();
+const liHandler = require('../api/li.js');
 
 // --seed fills the fake store with two hours of made-up totals, to preview the dashboard and report.
 if (process.argv.includes('--seed')) {
@@ -27,6 +28,10 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/li') {
+    req.query = Object.fromEntries(url.searchParams);
+    return liHandler(req, res);
+  }
   if (url.pathname === '/api/nw') {
     let raw = '';
     for await (const chunk of req) raw += chunk;
