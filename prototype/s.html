@@ -36,7 +36,7 @@
 
   NW.badge(code, me ? (me.code === code ? 'owner' : 'paired') : 'public').then(function (b) {
     if (b.status === 'unknown') return msg('Badge not recognized', '<p class="muted">This link doesn\u2019t match a NetWorker badge. Check the sticker, or scan its QR code instead.</p>');
-    if (b.status === 'unclaimed') return me ? notSetUp() : setup(b.liveNames);
+    if (b.status === 'unclaimed') return me ? notSetUp() : setup(b.liveNames, b.linkedin);
     if (b.status !== 'claimed') return fail();
     if (me && me.code === code) return self(b.profile);
     if (me) return connect();
@@ -47,14 +47,15 @@
     msg('This badge isn\u2019t set up yet', '<p class="muted">Its owner hasn\u2019t paired it with their profile. Once they do, tap it again to connect.</p><a class="btn" href="/list">My contacts</a>');
   }
 
-  function setup(liveNames) {
+  function setup(liveNames, linkedin) {
     view.innerHTML =
       '<div class="section">' +
         '<p class="eyebrow">Badge ' + NW.esc(code) + '</p>' +
         '<h1 style="font-size:32px;font-weight:900;font-stretch:110%">Set up your badge</h1>' +
         '<p class="muted">Add what people should see when they tap your badge. This also pairs this phone with your badge, so you can tap other people to connect.</p>' +
-        NW.form({}, { consent: true, liveNames: !!liveNames, submit: 'Save and pair this phone' }) +
+        NW.form({}, { consent: true, liveNames: !!liveNames, linkedin: linkedin ? { badge: code } : null, submit: 'Save and pair this phone' }) +
       '</div>';
+    NW.linkedinFill();
     var f = document.getElementById('pform'), err = document.getElementById('f-err'), btn = document.getElementById('f-save');
     f.addEventListener('submit', function (e) {
       e.preventDefault();
