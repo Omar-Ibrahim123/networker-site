@@ -170,3 +170,15 @@ test('Blob operations per connection stay low', async () => {
   console.log('# Blob ops per connection: simple %s, advanced %s', per.simple.toFixed(2), per.advanced.toFixed(2));
   assert.ok(per.advanced <= 4, 'advanced ops per connection: ' + per.advanced);
 });
+
+test('profile photo is kept only from LinkedIn\'s image server', async () => {
+  blob.__reset();
+  const good = await post({ action: 'claim', code: 'BSSENV', consent: true, profile: Object.assign(profile('Ada Lovelace'), { photo: 'https://media.licdn.com/dms/image/a.jpg' }) });
+  assert.strictEqual(good.body.profile.photo, 'https://media.licdn.com/dms/image/a.jpg');
+  const bad = await post({ action: 'claim', code: 'C2ZHGK', consent: true, profile: Object.assign(profile('Grace Hopper'), { photo: 'https://evil.example/a.jpg' }) });
+  assert.strictEqual(bad.body.profile.photo, '');
+  const view = await call('GET', null, { action: 'badge', code: 'BSSENV', viewer: 'none' });
+  assert.strictEqual(view.body.profile.photo, 'https://media.licdn.com/dms/image/a.jpg');
+  const fresh = await call('GET', null, { action: 'badge', code: 'F9W2W8', viewer: 'none' });
+  assert.strictEqual(fresh.body.linkedin, false, 'LinkedIn button off without keys');
+});

@@ -22,6 +22,8 @@ const on = (v) => /^(1|on|true|yes)$/i.test(String(v || ''));
 const EVENT = String(process.env.EVENT || CODES.eventId || 'demo').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 60) || 'demo';
 const EVENT_NAME = String(process.env.EVENT_NAME || CODES.event || 'NetWorker').slice(0, 80);
 const LIVE_NAMES = on(process.env.LIVE_NAMES);
+// "Fill in with LinkedIn" button (api/li.js) shows only when both LinkedIn keys are set.
+const LINKEDIN = !!(process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET);
 const STATS = 's/' + EVENT + '.json';
 const QUARTER = 15 * 60 * 1000;
 const VIEW_FLUSH_MS = 2 * 60 * 1000;   // view counts are saved at most every 2 minutes per server
@@ -193,6 +195,12 @@ function normLink(kind, raw) {
   } catch (e) { return ''; }
 }
 
+// Photos only from LinkedIn's own image server (filled by "Fill in with LinkedIn").
+function photoOk(u) {
+  if (typeof u !== 'string' || !u) return false;
+  try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'media.licdn.com'; } catch (e) { return false; }
+}
+
 function cleanProfile(p) {
   p = p || {};
   const links = {};
@@ -200,13 +208,14 @@ function cleanProfile(p) {
   return {
     name: clean(p.name, LIMITS.name), headline: clean(p.headline, LIMITS.headline),
     org: clean(p.org, LIMITS.org), lookingFor: clean(p.lookingFor, LIMITS.lookingFor), links,
+    photo: photoOk(p.photo) ? String(p.photo).slice(0, 600) : '',
   };
 }
 // withEmail is true only for the owner and for people they're connected with.
 const pub = (code, p, sample, withEmail) => {
   const links = Object.assign({}, p.links || {});
   if (!withEmail) delete links.email;
-  return { code, name: p.name, headline: p.headline || '', org: p.org || '', lookingFor: p.lookingFor || '', links, sample: !!sample };
+  return { code, name: p.name, headline: p.headline || '', org: p.org || '', lookingFor: p.lookingFor || '', photo: p.photo || '', links, sample: !!sample };
 };
 
 async function profileOf(code) {
@@ -255,7 +264,7 @@ module.exports = async function handler(req, res) {
         if (Date.now() - lastViewFlush > VIEW_FLUSH_MS) await safeStats(() => false, { flushViews: true });
       }
       const found = await profileOf(code);
-      if (!found) return send(res, 200, { status: 'unclaimed', code, liveNames: LIVE_NAMES });
+      if (!found) return send(res, 200, { status: 'unclaimed', code, liveNames: LIVE_NAMES, linkedin: LINKEDIN });
       return send(res, 200, { status: 'claimed', profile: pub(code, found.p, found.sample, false) });
     }
 
@@ -384,7 +393,7 @@ module.exports = async function handler(req, res) {
       return send(res, 200, { contacts: out });
     }
 
-    if (action === 'me') return send(res, 200, { profile: pub(me, mine, false, true) });
+    if (action === 'me') return send(res, 200, { profile: pub(me, mine, false, true), linkedin: LINKEDIN });
 
     if (action === 'update') {
       const p = cleanProfile(b.profile);
