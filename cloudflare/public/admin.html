@@ -131,7 +131,7 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
       if (!r.ok) { setKey(''); $('lerr').textContent = r.error || 'Couldn\u2019t unlock.'; return; }
       $('login').hidden = true; $('panel').hidden = false; $('signout').hidden = false;
       $('eventline').textContent = 'Admin \u00b7 ' + r.eventName + ' (' + r.event + ')' + (r.liveNames ? ' \u00b7 first names ON' : '');
-      showEnded(r.endedAt); loadEvents();
+      showEnded(r.endedAt); loadEvents(); loadCodes();
     }).catch(function () { $('lerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; });
   }
   $('lform').addEventListener('submit', function (e) { e.preventDefault(); $('lerr').textContent = ''; unlock($('k').value.trim()); });
@@ -146,7 +146,8 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function loadCodes() {
-    fetch('/api/nw?action=codes&event=' + encodeURIComponent(EV), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
+    call('admin-codes').then(function (c) {
+      if (!c.ok) return;
       var samples = c.samples || {}, codes = c.codes || [];
       $('badge').innerHTML = codes.filter(function (x) { return !samples[x]; }).map(function (x) { return '<option>' + x + '</option>'; }).join('');
       $('badgecount').textContent = codes.length + (codes.length === 1 ? ' badge belongs' : ' badges belong') + ' to this event.';
@@ -160,7 +161,6 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
       }).join('');
     });
   }
-  loadCodes();
   $('movebtn').addEventListener('click', function () {
     $('bmsg').textContent = ''; $('perr').textContent = '';
     call('admin-move-codes', { codes: $('move').value }).then(function (r) {

@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
 <style>
 .page{max-width:900px}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -37,6 +38,14 @@
     <p class="muted">Each badge has one link. Write it to the NFC sticker with the NFC Tools app, and print the matching QR code as the backup. On a phone, tap Copy next to a link, then paste it into NFC Tools. Blank badges are set up by whoever taps them first.</p>
     <p class="muted"><b>Don't lock the stickers yet.</b> These links use a temporary prototype address, so you'll rewrite the stickers when NetWorker has its own domain.</p>
   </div>
+  <section class="section noprint" id="login" hidden>
+    <p class="muted">Enter the admin key to see this event’s badge links.</p>
+    <form id="lform" class="form" novalidate>
+      <div class="field"><label for="k">Admin key</label><input id="k" type="password" autocomplete="current-password" required></div>
+      <p class="err" id="lerr" role="alert"></p>
+      <button class="btn primary" type="submit">Show badges</button>
+    </form>
+  </section>
   <div class="noprint section">
     <span class="lbl">Links for NFC Tools</span>
     <div class="links" id="links"></div>
@@ -47,13 +56,23 @@
   </div>
   <p class="muted noprint" id="status" aria-live="polite"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="/vendor/qrcode.js"></script>
 <script src="/app.js"></script>
 <script>
 (function () {
   var sheet = document.getElementById('sheet'), links = document.getElementById('links'), status = document.getElementById('status');
   var EV = location.pathname.split('/')[1];
-  fetch('/api/nw?action=codes&event=' + encodeURIComponent(EV), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) {
+  // The badge list is for the host only, so it needs the admin key (same one as the admin page).
+  var KEY = 'nw_admin_v1', login = document.getElementById('login'), lerr = document.getElementById('lerr');
+  function getKey() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setKey(k) { try { k ? sessionStorage.setItem(KEY, k) : sessionStorage.removeItem(KEY); } catch (e) {} }
+  document.getElementById('lform').addEventListener('submit', function (e) { e.preventDefault(); lerr.textContent = ''; setKey(document.getElementById('k').value.trim()); load(); });
+  if (getKey()) load(); else login.hidden = false;
+  function load() {
+  fetch('/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin-codes', adminKey: getKey(), event: EV }) })
+    .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); }).then(function (data) {
+    if (data.httpStatus !== 200) { setKey(''); login.hidden = false; lerr.textContent = data.error || 'Couldn\u2019t load the badges.'; return; }
+    login.hidden = true; sheet.innerHTML = ''; links.innerHTML = '';
     var codes = data.codes;
     codes.forEach(function (code) {
       var sp = (data.samples || {})[code];
@@ -74,7 +93,8 @@
       });
       links.appendChild(row);
     });
-  });
+  }).catch(function () { lerr.textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; login.hidden = false; });
+  }
 })();
 </script>
 </body>

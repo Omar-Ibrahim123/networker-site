@@ -19,7 +19,7 @@ const STATS_CACHE_MS = 5000;           // the dashboard's numbers are reused for
 export const cacheMs = (env) => (env.STATS_CACHE_MS != null && env.STATS_CACHE_MS !== '' ? Number(env.STATS_CACHE_MS) : STATS_CACHE_MS);  // tests set 0
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Event ids become addresses, so they can't clash with the site's own pages.
-export const RESERVED = new Set(['api', 's', 'app', 'me', 'list', 'print', 'live', 'admin', 'report', 'media', 'index', 'style', 'forms', 'event', 'favicon', 'robots']);
+export const RESERVED = new Set(['api', 's', 'app', 'me', 'list', 'print', 'live', 'admin', 'report', 'media', 'index', 'style', 'forms', 'event', 'favicon', 'robots', 'vendor']);
 export const eventIdOk = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,59}$/.test(id) && !RESERVED.has(id);
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -214,6 +214,20 @@ async function ensureConn(env, owner, other, how) {
   return { conn: { other, how: c.how, savedAt: c.saved_at, note: c.note || '' }, created: false };
 }
 
+// A phone can start at most NEW_CONN_MAX new connections in NEW_CONN_WINDOW (real networking is far slower),
+// so a stolen list of badge codes can't be used to collect everyone's email in one go.
+const NEW_CONN_MAX = 30, NEW_CONN_WINDOW = 10 * 60 * 1000;
+async function tooManyNew(env, me, other) {
+  const since = new Date(Date.now() - NEW_CONN_WINDOW).toISOString();
+  const res = await env.DB.batch([
+    env.DB.prepare('SELECT 1 AS x FROM connections WHERE owner = ? AND other = ?').bind(me, other),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM connections WHERE owner = ? AND how = 'you' AND saved_at > ?").bind(me, since),
+  ]);
+  if (res[0].results.length) return false;  // already connected: just show them again
+  const max = env.NEW_CONN_MAX != null && env.NEW_CONN_MAX !== '' ? Number(env.NEW_CONN_MAX) : NEW_CONN_MAX;  // tests lower it
+  return res[1].results[0].n >= max;
+}
+
 function newCode() {
   const bytes = crypto.randomBytes(6);
   let s = '';
@@ -266,16 +280,6 @@ export async function handleApi(request, env, ctx) {
       return send(200, body, 'public, max-age=0, s-maxage=5');
     }
 
-    // Badge codes of one event, for the sticker sheet (the old codes.json).
-    if (action === 'codes') {
-      const ev = await getEvent(env, String(q.event || '').toLowerCase());
-      if (!ev) return send(404, { error: 'No event with that name.' });
-      const rows = (await env.DB.prepare('SELECT code FROM codes WHERE event_id = ? ORDER BY code').bind(ev.id).all()).results;
-      const codes = rows.map((r) => r.code), samples = {};
-      codes.forEach((c) => { if (SAMPLES[c]) samples[c] = SAMPLES[c]; });
-      return send(200, { event: ev.name, eventId: ev.id, codes, samples });
-    }
-
     if (request.method !== 'POST') return send(405, { error: 'Use POST.' });
 
     if (action === 'claim') {
@@ -307,6 +311,7 @@ export async function handleApi(request, env, ctx) {
       if (code === me) return send(200, { status: 'self', profile: pub(me, mine, false, true) });
       const found = await profileOf(env, code);
       if (!found) return send(200, { status: 'unclaimed' });
+      if (await tooManyNew(env, me, code)) return send(429, { error: 'You\u2019ve connected with a lot of badges in the last few minutes. Wait a little, then tap again.' });
       const r = await ensureConn(env, me, code, 'you');
       if (!found.sample) {
         const r2 = await ensureConn(env, code, me, 'them');
@@ -379,6 +384,15 @@ async function admin(env, action, b) {
   const ev = await getEvent(env, String(b.event || '').toLowerCase());
   if (!ev) return send(404, { error: 'No event with that name.' });
   delete statsCache[ev.id];
+
+  // Badge codes of one event, for the sticker sheet and the admin page. Host only: anyone holding the
+  // list could set up other people's blank badges first, or tap every badge to collect their emails.
+  if (action === 'admin-codes') {
+    const rows = (await env.DB.prepare('SELECT code FROM codes WHERE event_id = ? ORDER BY code').bind(ev.id).all()).results;
+    const codes = rows.map((r) => r.code), samples = {};
+    codes.forEach((c) => { if (SAMPLES[c]) samples[c] = SAMPLES[c]; });
+    return send(200, { ok: true, event: ev.name, eventId: ev.id, codes, samples });
+  }
 
   if (action === 'admin-check') return send(200, { ok: true, event: ev.id, eventName: ev.name, liveNames: !!ev.live_names, endedAt: ev.ended_at || null });
 

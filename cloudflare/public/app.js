@@ -157,10 +157,16 @@ var NW = (function () {
     }).join('\n');
   }
   // Moving from the old address: the forwarder passes this phone's pairing along after # (never sent to any server).
+  // Only taken when the page really came from one of NetWorker's old addresses: a link from anywhere else
+  // could carry someone else's pairing and quietly collect the contacts this phone makes.
+  var OLD_ORIGINS = ['https://networker.omarironboy1.workers.dev', 'https://networker-badges.vercel.app', 'https://www.net-worker.ca'];
   (function carryPairing() {
     var m = location.hash.match(/^#nwpair=([^&]+)/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
+    var from = '';
+    try { from = document.referrer ? new URL(document.referrer).origin : ''; } catch (e) {}
+    if (OLD_ORIGINS.indexOf(from) < 0) return;
     try {
       var v = JSON.parse(decodeURIComponent(m[1]));
       if (!me() && v && /^[A-Z0-9]{6}$/.test(v.code) && typeof v.key === 'string' && v.key.length >= 20 && v.key.length < 100) setMe(v.code, v.key);
