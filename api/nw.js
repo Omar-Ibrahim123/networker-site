@@ -323,6 +323,14 @@ module.exports = async function handler(req, res) {
       }
       if (action === 'admin-report') return send(res, 200, report((await readStats()).data));
 
+      // One-time copy to the Cloudflare version: every profile, connection and the event totals.
+      if (action === 'admin-export') {
+        const profiles = {}, connections = [];
+        for (const p of await listAll('p/')) { const v = await readJson(p); if (v) profiles[p.slice(2, -5)] = v; }
+        for (const p of await listAll('c/')) { const v = await readJson(p); if (v) connections.push(Object.assign({ owner: p.split('/')[1] }, v)); }
+        return send(res, 200, { ok: true, event: EVENT, stats: (await readStats()).data, profiles, connections });
+      }
+
       if (action === 'admin-reset') {
         if (b.confirm !== 'RESET') return send(res, 400, { error: 'Type RESET to confirm.' });
         const paths = (await listAll('p/')).concat(await listAll('c/'));
