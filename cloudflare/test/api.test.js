@@ -212,6 +212,27 @@ test('events: create, move badges, make badges, separate totals, live names', as
   assert.ok(list.find((e) => e.id === 'communitech' && e.badges === 5 && e.connections === 1));
 });
 
+test('copy from the old site: profiles, contacts, totals; old phones stay paired', async () => {
+  await fresh();
+  const crypto = await import('node:crypto');
+  const key = 'k'.repeat(32), hash = crypto.createHash('sha256').update(key).digest('hex');
+  const t = new Date().toISOString();
+  const data = {
+    profiles: { BSSENV: { name: 'Omar', links: { email: 'o@example.com' }, ownerHash: hash, claimedAt: t, consentAt: t }, C2ZHGK: { name: 'Grace', links: { email: 'g@example.com' }, ownerHash: hash, claimedAt: t } },
+    connections: [{ owner: 'BSSENV', other: 'C2ZHGK', how: 'you', savedAt: t, note: 'hi' }, { owner: 'C2ZHGK', other: 'BSSENV', how: 'them', savedAt: t, note: '' }],
+    stats: { claimed: { BSSENV: t, C2ZHGK: t }, pairs: { 'BSSENV-C2ZHGK': t }, views: { owner: 3, paired: 1, public: 5 } },
+  };
+  const r = (await admin('admin-import', { data })).body;
+  assert.deepStrictEqual([r.profiles, r.connections, r.claimed, r.pairs], [2, 2, 2, 1]);
+  const list = (await post({ action: 'list', me: 'BSSENV', key })).body.contacts;
+  assert.strictEqual(list[0].note, 'hi');
+  const s = (await stats()).body;
+  assert.strictEqual(s.connections, 1);
+  assert.strictEqual(s.claimed, 2);
+  assert.strictEqual((await admin('admin-report')).body.views.public, 5);
+  assert.strictEqual((await admin('admin-import', { from: 'https://evil.example' })).status, 400);
+});
+
 test('pages and addresses', async () => {
   const get = (p) => fetch(BASE + p, { redirect: 'manual' });
   const home = await get('/');

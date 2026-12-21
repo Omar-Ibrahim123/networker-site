@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NetWorker has moved</title>
+<script>
+// The badge app moved to Cloudflare. NFC tags written for this address keep working:
+// every page sends you to the same page there, and brings this phone's badge pairing along
+// (after #, which browsers never send to a server) so nobody has to set up their badge again.
+(function () {
+  var TARGET = 'https://networker.omarironboy1.workers.dev';
+  var path = location.pathname, hash = location.hash;
+  try {
+    var me = localStorage.getItem('nw_me_v1');
+    if (me && !/^#li/.test(hash)) hash = '#nwpair=' + encodeURIComponent(me);
+  } catch (e) {}
+  location.replace(TARGET + path + location.search + hash);
+})();
+</script>
+</head>
+<body style="font-family:system-ui,sans-serif;padding:32px">
+<p>NetWorker has moved. <a id="go" href="https://networker.omarironboy1.workers.dev/">Continue</a></p>
+</body>
+</html>
