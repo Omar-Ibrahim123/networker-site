@@ -193,9 +193,15 @@ canvas{position:fixed;inset:0;pointer-events:none}
       $('status').classList.remove('stale'); $('statustext').textContent = 'Live';
     }).catch(function () {
       if (Date.now() - lastOk > 20000) { $('status').classList.add('stale'); $('statustext').textContent = 'Reconnecting\u2026'; }
-    }).then(function () { setTimeout(poll, POLL); });
+    }).then(function () { busy = false; schedule(); });
   }
-  poll();
+  // Each check can cost a Blob read, so checks stop while the tab is hidden or minimized
+  // and start again the moment it's shown.
+  var timer = null, busy = false;
+  function schedule() { clearTimeout(timer); timer = null; if (!document.hidden) timer = setTimeout(run, POLL); }
+  function run() { timer = null; if (busy || document.hidden) return; busy = true; poll(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !timer && !busy) run(); });
+  run();
   setInterval(function () { if (last) render(last); }, 60000); // keep "last 15 min" honest when nothing changes
 
   // Goal moment: a big card and a short burst of confetti.
