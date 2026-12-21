@@ -1,6 +1,6 @@
 # NetWorker on Cloudflare (Workers + D1)
 
-The Cloudflare version of the badge app, meant to run at **net-worker.ca**. The Vercel version in `../prototype` stays live and untouched until this one is proven.
+The badge app and welcome page, live at **https://net-worker.ca**. Pages opened on the old workers.dev address (or www) move to net-worker.ca and bring the phone's badge pairing along; the API answers on every address.
 
 ## Addresses
 

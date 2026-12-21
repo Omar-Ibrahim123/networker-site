@@ -15,7 +15,9 @@
   },
   "vars": {
     "DEFAULT_EVENT": "demo",
-    "LINKEDIN_CLIENT_ID": "86z31xei73gizp"
+    "LINKEDIN_CLIENT_ID": "86z31xei73gizp",
+    // The real address. Pages opened on workers.dev or www move here (the API answers everywhere).
+    "CANONICAL_ORIGIN": "https://net-worker.ca"
   },
   "d1_databases": [
     {

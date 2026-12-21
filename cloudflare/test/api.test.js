@@ -20,7 +20,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'nw-d1-'));
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'networker', '--local', '--persist-to', dir], { cwd: ROOT, env: ENV, stdio: 'ignore' });
   dev = spawn('npx', ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', dir,
-    '--var', 'ADMIN_KEY:' + ADMIN_KEY, '--var', 'STATS_CACHE_MS:0', '--show-interactive-dev-session=false'], { cwd: ROOT, env: ENV, stdio: 'ignore', detached: true });
+    '--var', 'ADMIN_KEY:' + ADMIN_KEY, '--var', 'STATS_CACHE_MS:0', '--var', 'CANONICAL_ORIGIN:' + BASE, '--show-interactive-dev-session=false'], { cwd: ROOT, env: ENV, stdio: 'ignore', detached: true });
   for (let i = 0; i < 120; i++) {
     try { const r = await fetch(BASE + '/api/nw?action=stats&event=demo'); if (r.status === 200) return; } catch (e) {}
     await new Promise((r) => setTimeout(r, 500));
@@ -252,4 +252,11 @@ test('pages and addresses', async () => {
   const li = await get('/api/li?badge=BSSENV');
   assert.strictEqual(li.status, 302);
   assert.strictEqual(li.headers.get('location'), '/s/BSSENV#li_error=off');
+  // Any other address (workers.dev, www) moves pages to the real one, carrying the pairing; the API still answers.
+  const other = BASE.replace('127.0.0.1', 'localhost');
+  const moved = await (await fetch(other + '/s/BSSENV?x=1')).text();
+  assert.match(moved, /has moved/);
+  assert.ok(moved.includes(JSON.stringify(BASE + '/s/BSSENV?x=1')), 'target');
+  assert.match(moved, /nwpair/);
+  assert.strictEqual((await fetch(other + '/api/nw?action=stats&event=demo')).status, 200);
 });
