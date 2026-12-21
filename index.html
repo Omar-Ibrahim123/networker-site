@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NetWorker</title>
-<meta name="description" content="NetWorker puts a tap-to-connect sticker on every event badge. Guests tap a badge and both people are saved in each other's contacts. Hosts get a live count on the big screen and a networking report the next morning.">
+<meta name="description" content="NetWorker puts a tap-to-connect sticker on every event badge. Guests tap a badge and both people are saved in each other's contacts. Hosts get a live count on the big screen and a networking report after the event.">
 <meta name="theme-color" content="#EEF1EC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,8 +122,8 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 .pcard .ph{font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
 .pcard .lf{background:var(--stock);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.35}
 .pcard .lf small{display:block;font-size:10.5px;color:var(--muted)}
-.pcard .li{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:9px;background:var(--ink);color:var(--stock);font-size:12.5px;font-weight:600}
-.note{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font-size:12.5px;line-height:1.4;min-height:52px}
+.pcard .li{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:9px;background:var(--ink);color:var(--stock);font-size:12.5px;font-weight:600}
+.note{display:block;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font-size:12.5px;line-height:1.4;min-height:52px}
 .note small{display:block;color:var(--muted);font-size:10.5px;margin-top:4px}
 .screen.fresh > *:not(.bar){animation:rise .35s ease-out both}
 .screen.fresh > *:nth-child(3){animation-delay:.06s}
@@ -168,7 +168,7 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 .night-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:56px}
 @media (max-width:760px){.night-head{grid-template-columns:1fr}}
 .moment{display:grid;grid-template-columns:180px minmax(0,1fr) minmax(0,1fr);gap:24px 48px;padding:44px 0;border-top:2px solid var(--ink)}
-.moment .t{font-family:var(--display);font-weight:900;font-stretch:125%;font-size:30px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.moment .t{font-family:var(--display);font-weight:900;font-stretch:118%;font-size:26px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .moment .t small{display:block;font-family:var(--body);font-stretch:100%;font-weight:500;font-size:14px;letter-spacing:0;color:var(--muted);margin-top:8px}
 .moment h3{font-weight:850;font-stretch:112%;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em}
 .moment .copy p{color:var(--muted);margin-top:14px;max-width:32em}
@@ -329,6 +329,8 @@ footer{border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:28px;padding-bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
 footer a{color:var(--muted)}
 
+.depth{transform-origin:50% 100%;will-change:transform,opacity;backface-visibility:hidden}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
@@ -356,7 +358,7 @@ footer a{color:var(--muted)}
     <div class="wrap">
       <div>
         <h1 id="hero-title"><span>Tap a badge.</span><span>You're both</span><span>connected.</span></h1>
-        <p class="lede">NetWorker puts a tap-to-connect sticker on every name badge at your event. When two guests hit it off, one taps the other's badge with their phone and <b>both are saved in each other's contacts</b>, with LinkedIn, what they do and a private note. You watch the count climb on the big screen and get a networking report the next morning.</p>
+        <p class="lede">NetWorker puts a tap-to-connect sticker on every name badge at your event. When two guests hit it off, one taps the other's badge with their phone and <b>both are saved in each other's contacts</b>, with LinkedIn, what they do and a private note. You watch the count climb on the big screen and get a networking report after the event.</p>
         <div class="ctas">
           <a class="btn solid" href="#contact">Book a 15-minute demo</a>
           <a class="btn" href="#video"><span class="play" aria-hidden="true"></span>Watch the 1-minute video</a>
@@ -373,12 +375,12 @@ footer a{color:var(--muted)}
           <svg class="strap" viewBox="0 0 160 84" aria-hidden="true"><path d="M8 0 L72 80 M152 0 L88 80" stroke="#14201A" stroke-width="16" stroke-linecap="butt" fill="none"/></svg>
           <div class="clip" aria-hidden="true"></div>
           <div class="badge">
-            <p class="ev">Sample Mixer, Kitchener</p>
-            <p class="nm" id="b-name">Mei Tanaka</p>
-            <p class="rl" id="b-role">Robotics engineer, Maple Robotics</p>
+            <p class="ev">NetWorker</p>
+            <p class="nm">Omar Ibrahim</p>
+            <p class="rl">Founder, NetWorker</p>
             <div class="bottom">
               <span class="qr" id="qr" aria-hidden="true"></span>
-              <button class="tapbtn" id="tap" type="button" aria-label="Tap this sample badge" aria-describedby="demo-status">
+              <button class="tapbtn" id="tap" type="button" aria-label="Tap Omar’s badge" aria-describedby="demo-status">
                 <span class="ring" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>
               </button>
@@ -388,14 +390,14 @@ footer a{color:var(--muted)}
         </div>
         <div class="phone" aria-label="Your phone">
           <div class="screen" id="screen">
-            <div class="bar"><b>NetWorker</b><span>6:41 pm</span></div>
+            <div class="bar"><b>NetWorker</b></div>
             <div class="idle">
               <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="14" y="6" width="20" height="36" rx="4"/><path d="M38 18a8 8 0 0 1 0 12M42 14a14 14 0 0 1 0 20"/></svg>
               <p>Hold your phone to someone's badge sticker. Their profile opens here.</p>
             </div>
           </div>
         </div>
-        <p class="demo-status" id="demo-status" role="status" aria-live="polite">This is a sample. Tap the yellow sticker to try it.</p>
+        <p class="demo-status" id="demo-status" role="status" aria-live="polite">Tap the yellow sticker to connect with our founder.</p>
       </div>
     </div>
   </section>
@@ -421,12 +423,12 @@ footer a{color:var(--muted)}
       <div class="night-head">
         <div>
           <h2 id="night-title">One event night with NetWorker.</h2>
-          <p class="intro">Here's what you, your guests and the room see, from the week before to the morning after.</p>
+          <p class="intro">Here's what you, your guests and the room see, from before the doors open to the day after.</p>
         </div>
       </div>
 
       <article class="moment">
-        <p class="t">Week before<small>Host</small></p>
+        <p class="t">Before<small>Host</small></p>
         <div class="copy">
           <h3>Stickers go on your badges.</h3>
           <p>Every badge gets a small NFC sticker and a QR code with its own link. You keep printing badges the way you already do. We write and test the stickers, or you print the sticker sheet and do it yourself.</p>
@@ -440,7 +442,7 @@ footer a{color:var(--muted)}
       </article>
 
       <article class="moment">
-        <p class="t">6:00 pm<small>Guests arrive</small></p>
+        <p class="t">Check-in<small>Guests</small></p>
         <div class="copy">
           <h3>Guests tap their own badge first.</h3>
           <p>A sign at check-in tells them what to do. <b>Fill in with LinkedIn</b> brings in their name, email and photo. They add what they do, where they work or study, what they're looking for, and links to LinkedIn, GitHub or a website.</p>
@@ -457,7 +459,7 @@ footer a{color:var(--muted)}
       </article>
 
       <article class="moment">
-        <p class="t">6:40 pm<small>Guests connect</small></p>
+        <p class="t">Mingling<small>Guests</small></p>
         <div class="copy">
           <h3>One tap, and it works both ways.</h3>
           <p>One guest holds their phone to the other's badge. Their profile opens, and <b>each of them is added to the other's contacts</b>. Nobody types a name into a search bar mid-conversation.</p>
@@ -496,13 +498,13 @@ footer a{color:var(--muted)}
             <div class="qchart">
               <p>Connections every 15 minutes</p>
               <div class="qbars" id="qbars"></div>
-              <div class="qaxis"><span>5:45</span><span>6:45</span><span>7:30</span></div>
+              <div class="qaxis"><span>Doors open</span><span>Now</span></div>
             </div>
           </div>
         </div>
         <div class="live-foot">
           <div>
-            <p class="t">7:30 pm</p>
+            <p class="t">On the big screen</p>
             <h3 id="live-title">The room watches the count climb.</h3>
           </div>
           <div>
@@ -515,7 +517,7 @@ footer a{color:var(--muted)}
 
     <div class="wrap" style="padding-bottom:96px">
       <article class="moment" style="border-top:0">
-        <p class="t">9:00 pm<small>Host</small></p>
+        <p class="t">Wrap-up<small>Host</small></p>
         <div class="copy">
           <h3>End the event with one button.</h3>
           <p>From the host page, End event freezes every screen on the final numbers and thanks everyone for coming. Taps after that don't change the count. Reopen it if the night runs late.</p>
@@ -530,24 +532,24 @@ footer a{color:var(--muted)}
       </article>
 
       <article class="moment">
-        <p class="t">Next morning<small>Everyone</small></p>
+        <p class="t">After<small>Everyone</small></p>
         <div class="copy">
           <h3>A report for you. A recap for every guest.</h3>
           <p>You get a networking report to share with sponsors and partners, ready to print or save as a PDF, with a summary of connections for each company in the room. Every guest gets an <b>email recap</b> of everyone they met. They can also open <b>My contacts</b> any time to see each connection, with photos and their notes, and download the list as a spreadsheet.</p>
           <div class="contacts" aria-label="Sample My contacts list">
-            <div><span class="face" style="background:#F6D97A">MT</span><p>Mei Tanaka<span>Robotics engineer, Maple Robotics</span></p><em>6:42 pm</em></div>
-            <div><span class="face" style="background:#BFE0CF">DO</span><p>Daniel Osei<span>Analyst, Grand River Capital</span></p><em>7:05 pm</em></div>
+            <div><span class="face" style="background:#F6D97A">MT</span><p>Mei Tanaka<span>Robotics engineer, Maple Robotics</span></p></div>
+            <div><span class="face" style="background:#BFE0CF">DO</span><p>Daniel Osei<span>Analyst, Grand River Capital</span></p></div>
           </div>
         </div>
         <div class="show">
           <div class="report" aria-label="Sample networking report">
-            <div class="h"><b>Sample Mixer report</b><span>6:00 to 9:00 pm</span></div>
+            <div class="h"><b>Sample Mixer report</b><span>Ready the next day</span></div>
             <dl>
               <div><dt>58</dt><dd>people set up a badge</dd></div>
               <div><dt>112</dt><dd>connections made</dd></div>
               <div><dt>3.9</dt><dd>connections per active person</dd></div>
               <div><dt>62%</dt><dd>made 3 or more connections</dd></div>
-              <div><dt>7:30</dt><dd>busiest 15 minutes</dd></div>
+              <div><dt>12</dt><dd>companies with their own summary</dd></div>
               <div><dt>341</dt><dd>badge taps and scans</dd></div>
             </dl>
             <p class="f">Sample numbers, in the format of the real report.</p>
@@ -631,7 +633,7 @@ footer a{color:var(--muted)}
     <div class="wrap sec founder">
       <div>
         <blockquote>“At one event, I watched a recruiter pull out his phone more than 50 times to show the same LinkedIn QR code so people could scan it. There had to be a better way. NetWorker is that way.”</blockquote>
-        <div class="by"><i aria-hidden="true">OI</i><p><b>Omar Ibrahim</b><span>Founder. Double degree student at the University of Waterloo and Wilfrid Laurier University.</span></p></div>
+        <div class="by"><i aria-hidden="true">OI</i><p><b>Omar Ibrahim</b><span>Founder. Computer science student at the University of Waterloo.</span></p></div>
       </div>
       <div class="reach">
         <h2 id="contact-title">Bring NetWorker to your next event.</h2>
@@ -673,43 +675,36 @@ footer a{color:var(--muted)}
   for (var r = 0; r < N; r++) for (var c = 0; c < N; c++){ var f = finder(r, c); q += '<i' + ((f === -1 ? rnd() > .52 : f === 1) ? ' class="on"' : '') + '></i>'; }
   $('qr').innerHTML = q;
 
-  // Tap demo: sample people only.
-  var people = [
-    { n:'Mei Tanaka', i:'MT', bg:'#F6D97A', h:'Robotics engineer', o:'Maple Robotics', l:'Co-founders for a warehouse robotics startup', note:'Runs the robotics club. Intro to Sam?', t:'6:42 pm' },
-    { n:'Daniel Osei', i:'DO', bg:'#BFE0CF', h:'Analyst', o:'Grand River Capital', l:'Local startups raising a first round', note:'Coffee next week about the seed round', t:'7:05 pm' },
-    { n:'Sara Khan', i:'SK', bg:'#D6DCF5', h:'Data scientist', o:'Grand River Systems', l:'Students to mentor this term', note:'Ask about the mentorship program', t:'7:31 pm' },
-    { n:'Aisha Mohamed', i:'AM', bg:'#F3C9B5', h:'Founder', o:'Example Studio', l:'A developer for an MVP build', note:'Wants a quote by Friday', t:'8:03 pm' }
-  ];
-  var idx = 0, busy = false, made = 0;
+  // Tap demo: Omar's own badge. Tapping it shows the profile card the real app shows.
+  var OMAR = { n:'Omar Ibrahim', i:'OI', bg:'#F2C230', h:'Founder', o:'NetWorker', school:'Computer science, University of Waterloo',
+    l:'Event hosts for winter 2027 pilots', li:'https://www.linkedin.com/in/omar-ibrahim-2b29a2316' };
+  var busy = false, taps = 0;
   var demo = $('demo'), screen = $('screen'), status = $('demo-status'), tap = $('tap');
-  function showBadge(){
-    var p = people[idx % people.length];
-    $('b-name').textContent = p.n; $('b-role').textContent = p.h + ', ' + p.o;
-  }
   function showPhone(p){
     screen.classList.remove('fresh'); void screen.offsetWidth; if (!reduce) screen.classList.add('fresh');
-    screen.innerHTML = '<div class="bar"><b>NetWorker</b><span>' + esc(p.t) + '</span></div>' +
+    screen.innerHTML = '<div class="bar"><b>NetWorker</b></div>' +
       '<div class="ok">Connected. You\u2019re now in each other\u2019s contacts.</div>' +
       '<div class="pcard"><div class="band"></div><div class="in">' +
         '<div class="who"><span class="face" style="background:' + p.bg + '">' + esc(p.i) + '</span><div><div class="pn">' + esc(p.n) + '</div><div class="ph">' + esc(p.h) + ', ' + esc(p.o) + '</div></div></div>' +
+        '<div class="ph">' + esc(p.school) + '</div>' +
         '<div class="lf"><small>Looking for</small>' + esc(p.l) + '</div>' +
-        '<div class="li">Open LinkedIn</div>' +
+        '<a class="li" href="' + p.li + '" target="_blank" rel="noopener">Open LinkedIn</a>' +
       '</div></div>' +
-      '<div class="note">' + esc(p.note) + '<small>Note to self. Only you can see it.</small></div>';
+      '<a class="note" href="#contact">Want NetWorker at your event? Book a 15-minute demo.<small>Tap to get in touch.</small></a>';
   }
   tap.addEventListener('click', function(){
     if (busy) return; busy = true;
     $('cue').hidden = true;
     demo.classList.remove('tapped'); void demo.offsetWidth; demo.classList.add('tapped');
-    var p = people[idx % people.length];
     setTimeout(function(){
-      showPhone(p); made++;
-      status.innerHTML = esc(p.n.split(' ')[0]) + ' is in your contacts, and you\u2019re in theirs. ' +
-        (made === 1 ? 'Tap again for the next person.' : made + ' sample connections so far.');
-      idx++; showBadge(); busy = false;
+      if (!taps) showPhone(OMAR);
+      taps++;
+      status.innerHTML = taps === 1
+        ? 'You\u2019re connected with Omar. Open his LinkedIn from the phone.'
+        : 'Already connected. Every tap after the first just opens the profile again.';
+      busy = false;
     }, reduce ? 0 : 450);
   });
-  showBadge();
 
   // Live screen: count up once, the first time it comes into view.
   var Q = [6, 9, 11, 13, 10, 14, 16, 21], GOAL = 100, max = Math.max.apply(null, Q);
@@ -762,6 +757,32 @@ footer a{color:var(--muted)}
       setTimeout(function(){ btn.textContent = 'Copy'; }, 1800);
     });
   });
+
+  // Depth on scroll: each block starts small and tilted back, and comes forward to meet you as you scroll.
+  // Only transform and opacity change, so the layout never moves. Off when the person prefers reduced motion.
+  if (!reduce && window.requestAnimationFrame){
+    var deep = Array.prototype.slice.call(document.querySelectorAll(
+      '#video .video > *, .night-head, .moment, .live-top, .live-grid > *, .live-foot, #why-title, .why > div, .trust > *, #pricing-title, #pricing .intro, .price-wrap > *, .founder > *'));
+    deep.forEach(function(el){ el.classList.add('depth'); });
+    var queued = false;
+    function depth(){
+      queued = false;
+      var vh = window.innerHeight;
+      for (var i = 0; i < deep.length; i++){
+        var el = deep[i], top = el.getBoundingClientRect().top;
+        var k = Math.max(0, Math.min(1, (vh - top) / (vh * 0.7)));
+        if (el._k === k) continue; el._k = k;
+        var far = Math.pow(1 - k, 3);
+        if (far < 0.002){ el.style.transform = ''; el.style.opacity = ''; continue; }
+        el.style.transform = 'perspective(1100px) translate3d(0,' + (far * 110).toFixed(1) + 'px,' + (-far * 600).toFixed(1) + 'px) rotateX(' + (far * 24).toFixed(2) + 'deg)';
+        el.style.opacity = (1 - far * 0.9).toFixed(3);
+      }
+    }
+    function ask(){ if (!queued){ queued = true; requestAnimationFrame(depth); } }
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    depth();
+  }
 })();
 </script>
 </body>
