@@ -2,7 +2,7 @@
 #  - Every push to main that changes cloudflare/ updates the PREVIEW copy (networker-preview, its own test database).
 #  - PRODUCTION (networker, the real database) only when someone runs this workflow by hand with target "production".
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
-# Optional secrets, copied into the Worker on each deploy: ADMIN_KEY, LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET.
+# Optional secrets, copied into the Worker on each deploy: ADMIN_KEY, LINKEDIN_CLIENT_SECRET (the LinkedIn client ID is public and set in wrangler.jsonc).
 name: Cloudflare deploy
 
 on:
@@ -82,10 +82,9 @@ jobs:
       - name: Copy secrets into the Worker
         env:
           ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
-          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
           LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
         run: |
-          node -e "const o={};for(const k of ['ADMIN_KEY','LINKEDIN_CLIENT_ID','LINKEDIN_CLIENT_SECRET'])if(process.env[k])o[k]=process.env[k];require('fs').writeFileSync('/tmp/secrets.json',JSON.stringify(o))"
+          node -e "const o={};for(const k of ['ADMIN_KEY','LINKEDIN_CLIENT_SECRET'])if(process.env[k])o[k]=process.env[k];require('fs').writeFileSync('/tmp/secrets.json',JSON.stringify(o))"
           if [ "$(cat /tmp/secrets.json)" != "{}" ]; then npx wrangler secret bulk /tmp/secrets.json $ENVFLAG; fi
           rm -f /tmp/secrets.json
       - name: Copy data from the Vercel site
