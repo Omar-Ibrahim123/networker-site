@@ -17,6 +17,11 @@ on:
         default: preview
         type: choice
         options: [preview, production]
+      import_from_vercel:
+        description: After deploying, copy badges, contacts and totals from networker-badges.vercel.app into the demo event (needs the same ADMIN_KEY on both)
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: cloudflare-${{ github.event.inputs.target || 'preview' }}
@@ -83,3 +88,15 @@ jobs:
           node -e "const o={};for(const k of ['ADMIN_KEY','LINKEDIN_CLIENT_ID','LINKEDIN_CLIENT_SECRET'])if(process.env[k])o[k]=process.env[k];require('fs').writeFileSync('/tmp/secrets.json',JSON.stringify(o))"
           if [ "$(cat /tmp/secrets.json)" != "{}" ]; then npx wrangler secret bulk /tmp/secrets.json $ENVFLAG; fi
           rm -f /tmp/secrets.json
+      - name: Copy data from the Vercel site
+        if: ${{ github.event.inputs.import_from_vercel == 'true' }}
+        env:
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+        run: |
+          SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0,'utf8')).result.subdomain)")
+          if [ "$TARGET" = production ]; then NAME=networker; else NAME=networker-preview; fi
+          sleep 5
+          node -e "process.stdout.write(JSON.stringify({action:'admin-import',adminKey:process.env.ADMIN_KEY,event:'demo',from:'https://networker-badges.vercel.app'}))" > /tmp/body.json
+          curl -s -X POST -H "Content-Type: application/json" --data @/tmp/body.json "https://$NAME.$SUB.workers.dev/api/nw" | tee /tmp/out.json
+          rm -f /tmp/body.json
+          grep -q '"ok":true' /tmp/out.json

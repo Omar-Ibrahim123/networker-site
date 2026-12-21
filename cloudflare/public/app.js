@@ -156,5 +156,15 @@ var NW = (function () {
       return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
     }).join('\n');
   }
+  // Moving from the old address: the forwarder passes this phone's pairing along after # (never sent to any server).
+  (function carryPairing() {
+    var m = location.hash.match(/^#nwpair=([^&]+)/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      var v = JSON.parse(decodeURIComponent(m[1]));
+      if (!me() && v && /^[A-Z0-9]{6}$/.test(v.code) && typeof v.key === 'string' && v.key.length >= 20 && v.key.length < 100) setMe(v.code, v.key);
+    } catch (e) {}
+  })();
   return { me: me, setMe: setMe, clearMe: clearMe, esc: esc, badge: badge, api: api, time: time, face: face, card: card, form: form, readForm: readForm, linkedinFill: linkedinFill, csv: csv };
 })();

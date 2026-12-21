@@ -454,5 +454,52 @@ async function admin(env, action, b) {
     return send(200, { ok: true, moved });
   }
 
+  // One-time copy from the Vercel version into this event: profiles, contacts, notes and totals.
+  // The Vercel site must have the same ADMIN_KEY. Running it again just refreshes the copy.
+  if (action === 'admin-import') {
+    if (b.data && typeof b.data === 'object') return send(200, Object.assign({ ok: true }, await importData(env, ev.id, b.data)));
+    const from = String(b.from || 'https://networker-badges.vercel.app');
+    if (!IMPORT_FROM.has(from)) return send(400, { error: 'Can only copy from the old NetWorker site.' });
+    const r = await fetch(from + '/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin-export', adminKey: b.adminKey }) });
+    if (!r.ok) return send(502, { error: 'The old site answered ' + r.status + '. Is its admin key the same?' });
+    const x = await r.json();
+    return send(200, Object.assign({ ok: true }, await importData(env, ev.id, x)));
+  }
+
   return send(400, { error: 'Unknown action.' });
+}
+
+const IMPORT_FROM = new Set(['https://networker-badges.vercel.app']);
+
+export async function importData(env, eventId, x) {
+  const ops = [];
+  let profiles = 0, connections = 0;
+  for (const [code, p] of Object.entries(x.profiles || {})) {
+    if (!codeShape(code) || !p || !p.ownerHash || !p.name) continue;
+    const c = cleanProfile(p);
+    ops.push(env.DB.prepare('INSERT OR IGNORE INTO codes (code, event_id) VALUES (?, ?)').bind(code, eventId));
+    ops.push(env.DB.prepare('INSERT OR REPLACE INTO profiles (code, name, headline, org, looking_for, links, photo, owner_hash, claimed_at, consent_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(code, c.name, c.headline, c.org, c.lookingFor, JSON.stringify(c.links), c.photo, String(p.ownerHash), p.claimedAt || now(), p.consentAt || p.claimedAt || now(), p.updatedAt || null));
+    profiles++;
+  }
+  for (const k of x.connections || []) {
+    if (!codeShape(k.owner) || !codeShape(k.other)) continue;
+    ops.push(env.DB.prepare('INSERT OR REPLACE INTO connections (owner, other, how, saved_at, note, note_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(k.owner, k.other, k.how === 'them' ? 'them' : 'you', k.savedAt || now(), clean(k.note, LIMITS.note), k.noteAt || null));
+    connections++;
+  }
+  const s = x.stats || {};
+  Object.entries(s.claimed || {}).forEach(([code, at]) => {
+    if (codeShape(code)) ops.push(env.DB.prepare('INSERT OR IGNORE INTO claims (event_id, code, at) VALUES (?, ?, ?)').bind(eventId, code, at));
+  });
+  Object.entries(s.pairs || {}).forEach(([pair, at]) => {
+    const [a, b2] = pair.split('-');
+    const q = Math.floor(Date.parse(at) / QUARTER) * QUARTER;
+    if (codeShape(a) && codeShape(b2) && !isNaN(q)) ops.push(env.DB.prepare('INSERT OR IGNORE INTO pairs (event_id, pair, a, b, at, q) VALUES (?, ?, ?, ?, ?, ?)').bind(eventId, pair, a, b2, at, q));
+  });
+  const v = s.views || {};
+  ops.push(env.DB.prepare('UPDATE events SET v_owner = ?, v_paired = ?, v_public = ?, ended_at = ? WHERE id = ?').bind(v.owner || 0, v.paired || 0, v.public || 0, s.endedAt || null, eventId));
+  ops.push(...recount(env, eventId));
+  for (let i = 0; i < ops.length; i += 50) await env.DB.batch(ops.slice(i, i + 50));
+  return { profiles, connections, claimed: Object.keys(s.claimed || {}).length, pairs: Object.keys(s.pairs || {}).length };
 }
