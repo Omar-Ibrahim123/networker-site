@@ -128,6 +128,7 @@ function publicStats(s) {
     connections: Object.keys(s.pairs || {}).length,
     perQuarterHour: q.slice(-48),
     updatedAt: s.updatedAt || null,
+    endedAt: s.endedAt || null,
     liveNames: LIVE_NAMES,
   };
   if (LIVE_NAMES) body.recent = (s.recent || []).slice(-6).reverse().map((r) => ({ a: r.a, b: r.b, at: r.at }));
@@ -144,7 +145,7 @@ function report(s) {
   const busiest = q.reduce((best, x) => (x.n > (best ? best.n : 0) ? x : best), null);
   const times = Object.values(s.pairs || {}).concat(Object.values(s.claimed || {})).sort();
   return {
-    event: EVENT, eventName: EVENT_NAME, startedAt: s.startedAt || null, updatedAt: s.updatedAt || null,
+    event: EVENT, eventName: EVENT_NAME, startedAt: s.startedAt || null, updatedAt: s.updatedAt || null, endedAt: s.endedAt || null,
     firstActivity: times[0] || null, lastActivity: times[times.length - 1] || null,
     claimed, connections, activePeople: active,
     perActive: active ? Math.round((connections * 2 / active) * 10) / 10 : 0,
@@ -293,7 +294,7 @@ module.exports = async function handler(req, res) {
       } catch (e) {
         return send(res, 409, { error: 'Someone already set up this badge.' });
       }
-      await safeStats((s) => { if (s.claimed[code]) return false; s.claimed[code] = now(); return true; });
+      await safeStats((s) => { if (s.endedAt || s.claimed[code]) return false; s.claimed[code] = now(); return true; });
       return send(res, 200, { ok: true, me: code, key, profile: pub(code, p, false, true) });
     }
 
@@ -303,7 +304,23 @@ module.exports = async function handler(req, res) {
         await new Promise((r) => setTimeout(r, 400));
         return send(res, 401, { error: 'That admin key isn\u2019t right.' });
       }
-      if (action === 'admin-check') return send(res, 200, { ok: true, event: EVENT, eventName: EVENT_NAME, liveNames: LIVE_NAMES });
+      if (action === 'admin-check') {
+        const cur = await readStats();
+        return send(res, 200, { ok: true, event: EVENT, eventName: EVENT_NAME, liveNames: LIVE_NAMES, endedAt: (cur.data && cur.data.endedAt) || null });
+      }
+
+      // End event: live screens show final numbers and stop checking; totals stop counting.
+      // Badges keep working for contacts. Reopen undoes it (screens need a reload to resume).
+      if (action === 'admin-end' || action === 'admin-reopen') {
+        const ending = action === 'admin-end';
+        const s = await updateStats((x) => {
+          if (ending) { if (x.endedAt) return false; x.endedAt = now(); return true; }
+          if (!x.endedAt) return false; delete x.endedAt; return true;
+        }, { flushViews: true });
+        if (!s) return send(res, 503, { error: 'Busy. Try again in a moment.' });
+        statsCache = null;
+        return send(res, 200, { ok: true, endedAt: s.endedAt || null });
+      }
       if (action === 'admin-report') return send(res, 200, report((await readStats()).data));
 
       if (action === 'admin-reset') {
@@ -352,7 +369,7 @@ module.exports = async function handler(req, res) {
         if (r.created || r2.created) {
           await safeStats((s) => {
             const k = pairKey(me, code);
-            if (s.pairs[k]) return false;
+            if (s.endedAt || s.pairs[k]) return false;  // after "End event", taps still save contacts but totals stay final
             s.pairs[k] = now();
             if (LIVE_NAMES) {
               s.recent = (s.recent || []).concat([{ a: firstName(mine.name), b: firstName(found.p.name), ca: me, cb: code, at: s.pairs[k] }]).slice(-10);
