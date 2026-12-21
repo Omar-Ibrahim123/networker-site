@@ -10,7 +10,7 @@ Plain HTML pages and one Node function (`api/nw.js`). No build step.
 | `/s/<CODE>` | Attendees | Badge page: set up, connect, note. |
 | `/list`, `/me` | Attendees | My contacts, edit my profile. |
 | `/live?goal=300&host=Communitech` | The screen in the room | Live connection count, goal bar, connections every 15 minutes, a "Goal reached!" moment. Press F for full screen. Refreshes every 5 seconds. |
-| `/admin` | Omar | Enter the admin key once per tab. Open the dashboard, the report and the sticker sheet; reset one badge or the whole event. |
+| `/admin` | Omar | Enter the admin key once per tab. Open the dashboard, the report and the sticker sheet; reset one badge or the whole event. "End event" freezes the totals and makes every `/live` screen show the final numbers and stop checking; badges keep working for contacts. Reopen undoes it. |
 | `/report` | Omar, then the host | Totals after the event. Admin key needed. "Print or save PDF" makes the PDF to send. |
 | `/print` | Omar | Sticker sheet. |
 
