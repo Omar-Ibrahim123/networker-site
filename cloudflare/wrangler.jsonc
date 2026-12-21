@@ -14,7 +14,8 @@
     "run_worker_first": ["/*", "!/*.css", "!/*.js", "!/*.png", "!/*.jpg", "!/*.ico", "!/*.svg", "!/media/*"]
   },
   "vars": {
-    "DEFAULT_EVENT": "demo"
+    "DEFAULT_EVENT": "demo",
+    "LINKEDIN_CLIENT_ID": "86z31xei73gizp"
   },
   "d1_databases": [
     {
@@ -30,7 +31,7 @@
   "env": {
     "preview": {
       "name": "networker-preview",
-      "vars": { "DEFAULT_EVENT": "demo" },
+      "vars": { "DEFAULT_EVENT": "demo", "LINKEDIN_CLIENT_ID": "86z31xei73gizp" },
       "d1_databases": [
         {
           "binding": "DB",
