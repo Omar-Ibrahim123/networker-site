@@ -26,6 +26,7 @@ body{background:var(--ground);color:var(--ink);font-family:var(--body);overflow:
 .status{display:flex;align-items:center;gap:.8vw;font-family:var(--mono);font-size:clamp(12px,1.25vw,24px);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .dot{width:.7em;height:.7em;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(76,195,138,.6);animation:pulse 2s infinite}
 .status.stale .dot{background:#E2B04A;animation:none}
+.status.ended .dot{background:#9AA59E;animation:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(76,195,138,.55)}70%{box-shadow:0 0 0 .9em rgba(76,195,138,0)}100%{box-shadow:0 0 0 0 rgba(76,195,138,0)}}
 
 main{display:grid;grid-template-columns:1.55fr 1fr;gap:3vw;min-height:0}
@@ -191,18 +192,26 @@ canvas{position:fixed;inset:0;pointer-events:none}
     }).then(function (s) {
       lastOk = Date.now(); last = s; render(s);
       $('status').classList.remove('stale'); $('statustext').textContent = 'Live';
+      if (s.endedAt) ended(s);
     }).catch(function () {
       if (Date.now() - lastOk > 20000) { $('status').classList.add('stale'); $('statustext').textContent = 'Reconnecting\u2026'; }
-    }).then(function () { busy = false; schedule(); });
+    }).then(function () { busy = false; if (!over) schedule(); });
   }
   // Each check can cost a Blob read, so checks stop while the tab is hidden or minimized
   // and start again the moment it's shown.
+  // After "End event" in /admin: freeze on the final numbers and stop checking for good.
+  var over = false;
+  function ended(s) {
+    over = true; clearTimeout(timer);
+    $('status').classList.add('ended'); $('statustext').textContent = 'Event ended · final numbers';
+    $('cta').innerHTML = '<b>Thanks for coming!</b> Your contacts are saved under My contacts.';
+  }
   var timer = null, busy = false;
   function schedule() { clearTimeout(timer); timer = null; if (!document.hidden) timer = setTimeout(run, POLL); }
-  function run() { timer = null; if (busy || document.hidden) return; busy = true; poll(); }
+  function run() { timer = null; if (over || busy || document.hidden) return; busy = true; poll(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !timer && !busy) run(); });
   run();
-  setInterval(function () { if (last) render(last); }, 60000); // keep "last 15 min" honest when nothing changes
+  setInterval(function () { if (last && !over) render(last); }, 60000); // keep "last 15 min" honest when nothing changes
 
   // Goal moment: a big card and a short burst of confetti.
   function celebrate(n) {

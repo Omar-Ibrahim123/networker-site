@@ -53,6 +53,13 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
     </div>
 
     <div class="panel">
+      <h2>End the event</h2>
+      <p class="muted" id="endtext">When the event is over, press this. Every live screen shows the final numbers and stops checking (so it stops using Blob reads), and the totals stop counting. Badges still work for swapping contacts. Nothing is deleted.</p>
+      <button class="btn primary" type="button" id="endbtn">End event</button>
+      <p class="ok" id="endmsg" role="status"></p>
+    </div>
+
+    <div class="panel">
       <h2>Report and stickers</h2>
       <div class="row"><a class="btn" href="/report" target="_blank" rel="noopener">Open report</a><a class="btn" href="/print" target="_blank" rel="noopener">Sticker sheet</a></div>
     </div>
@@ -101,6 +108,7 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
       if (!r.ok) { setKey(''); $('lerr').textContent = r.error || 'Couldn\u2019t unlock.'; return; }
       $('login').hidden = true; $('panel').hidden = false; $('signout').hidden = false;
       $('eventline').textContent = 'Admin \u00b7 ' + r.eventName + ' (' + r.event + ')' + (r.liveNames ? ' \u00b7 first names ON' : '');
+      showEnded(r.endedAt);
     }).catch(function () { $('lerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; });
   }
   $('lform').addEventListener('submit', function (e) { e.preventDefault(); $('lerr').textContent = ''; unlock($('k').value.trim()); });
@@ -116,6 +124,22 @@ select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:1
   fetch('/codes.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (c) {
     var samples = c.samples || {};
     $('badge').innerHTML = c.codes.filter(function (x) { return !samples[x]; }).map(function (x) { return '<option>' + x + '</option>'; }).join('');
+  });
+
+  function showEnded(at) {
+    $('endbtn').textContent = at ? 'Reopen event' : 'End event';
+    $('endbtn').dataset.ended = at ? '1' : '';
+    $('endmsg').textContent = at ? 'Ended at ' + new Date(at).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) + ' \u00b7 live screens show the final numbers.' : '';
+  }
+  $('endbtn').addEventListener('click', function () {
+    var reopening = !!$('endbtn').dataset.ended;
+    $('endbtn').disabled = true; $('perr').textContent = '';
+    call(reopening ? 'admin-reopen' : 'admin-end').then(function (r) {
+      $('endbtn').disabled = false;
+      if (!r.ok) { $('perr').textContent = r.error || 'Couldn\u2019t change it. Try again.'; return; }
+      showEnded(r.endedAt);
+      if (reopening) $('endmsg').textContent = 'Reopened. Reload any live screen to start it again.';
+    }).catch(function () { $('endbtn').disabled = false; $('perr').textContent = 'Couldn\u2019t reach NetWorker.'; });
   });
 
   $('reset1').addEventListener('click', function () { $('c1code').textContent = $('badge').value; $('c1').hidden = false; $('reset1').hidden = true; $('r1msg').textContent = ''; });

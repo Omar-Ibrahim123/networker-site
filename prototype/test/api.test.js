@@ -182,3 +182,26 @@ test('profile photo is kept only from LinkedIn\'s image server', async () => {
   const fresh = await call('GET', null, { action: 'badge', code: 'F9W2W8', viewer: 'none' });
   assert.strictEqual(fresh.body.linkedin, false, 'LinkedIn button off without keys');
 });
+
+test('End event freezes totals, keeps badges working, and can be reopened', async () => {
+  await fresh();
+  const a = await claim('BSSENV', 'Ada Lovelace');
+  await claim('C2ZHGK', 'Grace Hopper');
+  await connect(a, 'C2ZHGK');
+  assert.strictEqual((await post({ action: 'admin-end', adminKey: 'wrong-key-123456' })).status, 401);
+  const end = await admin('admin-end');
+  assert.strictEqual(end.status, 200); assert.ok(end.body.endedAt);
+  assert.ok((await admin('admin-check')).body.endedAt);
+  const c = await claim('F9W2W8', 'Alan Turing');
+  const tap = await connect(c, 'BSSENV');
+  assert.strictEqual(tap.body.status, 'connected', 'badges still connect after the end');
+  await new Promise((r) => setTimeout(r, 5100));
+  let s = (await stats()).body;
+  assert.ok(s.endedAt);
+  assert.strictEqual(s.connections, 1); assert.strictEqual(s.claimed, 2);
+  assert.ok((await admin('admin-report')).body.endedAt);
+  const re = await admin('admin-reopen');
+  assert.strictEqual(re.body.endedAt, null);
+  await new Promise((r) => setTimeout(r, 5100));
+  assert.strictEqual((await stats()).body.endedAt, null);
+});
