@@ -11,6 +11,19 @@
 import { handleApi, eventIdOk, cacheMs } from './api.js';
 import { handleLinkedIn } from './li.js';
 
+// Pages opened on an old address (workers.dev, www) move to the real domain. A tiny page does it
+// in the browser so this phone's badge pairing comes along after # (localStorage is per address).
+function moveTo(origin, url) {
+  const target = JSON.stringify(origin + url.pathname + url.search);
+  const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">' +
+    '<title>NetWorker</title><script>(function(){var t=' + target.replace(/</g, '\\u003c') + ',h=location.hash;' +
+    "try{var m=localStorage.getItem('nw_me_v1');if(m&&!/^#li/.test(h))h='#nwpair='+encodeURIComponent(m);}catch(e){}" +
+    'location.replace(t+h);})();</script></head><body style="font-family:system-ui,sans-serif;padding:32px">' +
+    '<p>NetWorker has moved to <a href="' + origin + '/">' + origin.replace('https://', '') + '</a>.</p></body></html>';
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 const EVENT_PAGES = { '': '/event', live: '/live', admin: '/admin', report: '/report', print: '/print' };
 
 function asset(env, request, path) {
@@ -34,6 +47,12 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    // The API keeps answering on every address, so pages already open there keep working.
+    const canon = env.CANONICAL_ORIGIN;
+    if (canon && url.origin !== canon && !path.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      return moveTo(canon, url);
+    }
 
     if (path === '/api/nw') {
       if (request.method === 'GET' && url.searchParams.get('action') === 'stats') return stats(request, env, ctx);
