@@ -20,7 +20,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'nw-d1-'));
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'networker', '--local', '--persist-to', dir], { cwd: ROOT, env: ENV, stdio: 'ignore' });
   dev = spawn('npx', ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', String(PORT), '--persist-to', dir,
-    '--var', 'ADMIN_KEY:' + ADMIN_KEY, '--var', 'STATS_CACHE_MS:0', '--var', 'CANONICAL_ORIGIN:' + BASE, '--show-interactive-dev-session=false'], { cwd: ROOT, env: ENV, stdio: 'ignore', detached: true });
+    '--var', 'ADMIN_KEY:' + ADMIN_KEY, '--var', 'STATS_CACHE_MS:0', '--var', 'NEW_CONN_MAX:7', '--var', 'CANONICAL_ORIGIN:' + BASE, '--show-interactive-dev-session=false'], { cwd: ROOT, env: ENV, stdio: 'ignore', detached: true });
   for (let i = 0; i < 120; i++) {
     try { const r = await fetch(BASE + '/api/nw?action=stats&event=demo'); if (r.status === 200) return; } catch (e) {}
     await new Promise((r) => setTimeout(r, 500));
@@ -195,8 +195,11 @@ test('events: create, move badges, make badges, separate totals, live names', as
   assert.strictEqual((await ct({ action: 'admin-move-codes', codes: 'BSSENV, C2ZHGK zzz' })).body.moved, 2);
   const made = (await ct({ action: 'admin-add-codes', count: 3 })).body.codes;
   assert.strictEqual(made.length, 3);
-  const codes = (await call('GET', null, { action: 'codes', event: 'communitech' })).body.codes;
+  const codes = (await ct({ action: 'admin-codes' })).body.codes;
   assert.strictEqual(codes.length, 5);
+  // The badge list is host only: without the key nobody can list codes to grab blank badges or collect emails.
+  assert.strictEqual((await call('GET', null, { action: 'codes', event: 'communitech' })).status, 405);
+  assert.strictEqual((await post({ action: 'admin-codes', event: 'communitech', adminKey: 'wrong-key-123456' })).status, 401);
   assert.strictEqual((await ct({ action: 'admin-live-names', on: true })).body.liveNames, true);
 
   const a = await claim('BSSENV', 'Ada Lovelace');
@@ -233,6 +236,18 @@ test('copy from the old site: profiles, contacts, totals; old phones stay paired
   assert.strictEqual((await admin('admin-import', { from: 'https://evil.example' })).status, 400);
 });
 
+test('one phone can only start so many new connections in a few minutes', async () => {
+  await fresh();
+  const a = await claim('K48C84', 'Ada Lovelace');
+  const claimed = ['M3ATU8', 'Q55CX8', 'R5FSB9', 'SR7XGC'];
+  for (const c of claimed) await claim(c, 'Person ' + c);
+  const others = ['56Z3CY', '83E7R7', '8FT5ED', '93RGHE'].concat(claimed);  // 4 samples + 4 people
+  for (const c of others.slice(0, 7)) assert.strictEqual((await connect(a, c)).body.status, 'connected');
+  const r = await connect(a, others[7]);
+  assert.strictEqual(r.status, 429, 'the 8th new one in the window is refused (limit is 7 in tests)');
+  assert.strictEqual((await connect(a, others[0])).body.status, 'connected', 'someone already met still opens');
+});
+
 test('pages and addresses', async () => {
   const get = (p) => fetch(BASE + p, { redirect: 'manual' });
   const home = await get('/');
@@ -244,7 +259,8 @@ test('pages and addresses', async () => {
   assert.match(await (await get('/demo/live')).text(), /action=stats&event=/);
   assert.match(await (await get('/demo/admin')).text(), /Enter the admin key/);
   assert.match(await (await get('/demo/report')).text(), /admin-report/);
-  assert.match(await (await get('/demo/print')).text(), /action=codes/);
+  assert.match(await (await get('/demo/print')).text(), /admin-codes/);
+  assert.strictEqual((await get('/vendor/qrcode.js')).status, 200, 'QR library is served by us, not a CDN');
   const old = await get('/live?goal=50');
   assert.strictEqual(old.status, 302);
   assert.strictEqual(new URL(old.headers.get('location')).pathname + new URL(old.headers.get('location')).search, '/demo/live?goal=50');
@@ -258,5 +274,13 @@ test('pages and addresses', async () => {
   assert.match(moved, /has moved/);
   assert.ok(moved.includes(JSON.stringify(BASE + '/s/BSSENV?x=1')), 'target');
   assert.match(moved, /nwpair/);
+  assert.match(moved, /if\(\/\^#nwpair=\/\.test\(h\)\)h=''/, 'a pairing in the incoming link is dropped');
+  // Browser protections on pages and the API.
+  const h = home.headers;
+  assert.match(h.get('content-security-policy') || '', /frame-ancestors 'none'/);
+  assert.strictEqual(h.get('x-frame-options'), 'DENY');
+  assert.strictEqual(h.get('x-content-type-options'), 'nosniff');
+  assert.strictEqual(h.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.strictEqual((await fetch(BASE + '/api/nw?action=stats&event=demo')).headers.get('x-content-type-options'), 'nosniff');
   assert.strictEqual((await fetch(other + '/api/nw?action=stats&event=demo')).status, 200);
 });
