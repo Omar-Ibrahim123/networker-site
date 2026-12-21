@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetWorker live</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#0F1412;--surface:#171E1A;--ink:#F2F6F3;--muted:#A3B0A8;--line:#2A332E;--badge:#F2C230;--good:#4CC38A;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);overflow:hidden;
+  display:grid;grid-template-rows:auto 1fr auto;gap:2.4vh;padding:3.2vh 3.6vw}
+.top{display:flex;justify-content:space-between;align-items:center;gap:2vw}
+.brand{display:flex;align-items:center;gap:1.1vw;font-family:var(--display);font-weight:850;font-stretch:115%;font-size:clamp(20px,2.6vw,52px)}
+.brand i{width:1.45em;height:1.45em;border-radius:.32em;background:var(--badge);display:grid;place-items:center}
+.brand svg{width:.85em;height:.85em}
+.brand .x{color:var(--muted);font-weight:500;font-stretch:100%}
+.status{display:flex;align-items:center;gap:.8vw;font-family:var(--mono);font-size:clamp(12px,1.25vw,24px);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.dot{width:.7em;height:.7em;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(76,195,138,.6);animation:pulse 2s infinite}
+.status.stale .dot{background:#E2B04A;animation:none}
+.status.ended .dot{background:#9AA59E;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(76,195,138,.55)}70%{box-shadow:0 0 0 .9em rgba(76,195,138,0)}100%{box-shadow:0 0 0 0 rgba(76,195,138,0)}}
+
+main{display:grid;grid-template-columns:1.55fr 1fr;gap:3vw;min-height:0}
+.hero{display:flex;flex-direction:column;justify-content:center;gap:2.4vh;min-width:0}
+.eyebrow{font-family:var(--mono);font-size:clamp(12px,1.35vw,26px);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.big{font-family:var(--display);font-weight:900;font-stretch:112%;font-size:clamp(90px,24vh,320px);line-height:.86;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.label{font-family:var(--display);font-weight:700;font-size:clamp(22px,4vh,56px);line-height:1.05}
+.goal{display:grid;gap:1.4vh;margin-top:1vh}
+.goaltext{display:flex;justify-content:space-between;align-items:baseline;font-size:clamp(16px,3vh,40px);font-weight:600}
+.goaltext b{font-family:var(--display);font-weight:850;font-variant-numeric:tabular-nums}
+.goaltext span{color:var(--muted)}
+.bar{height:clamp(18px,3.6vh,48px);border-radius:999px;background:var(--surface);border:2px solid var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--badge);border-radius:999px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.reached .fill{background:var(--good)}
+
+.side{display:grid;grid-template-rows:auto 1fr;gap:2.4vh;min-height:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:1.2vw;padding:2.2vh 1.4vw;display:grid;gap:.6vh}
+.tile b{font-family:var(--display);font-weight:900;font-stretch:110%;font-size:clamp(36px,8.5vh,120px);line-height:1;font-variant-numeric:tabular-nums}
+.tile span{font-size:clamp(13px,2vh,26px);color:var(--muted)}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:1.2vw;padding:2.4vh 1.6vw 2vh;display:grid;grid-template-rows:auto 1fr auto;gap:1.6vh;min-height:0}
+.bars{display:flex;align-items:flex-end;gap:2px;min-height:0;border-bottom:1px solid var(--line)}
+.bars .b{flex:1;max-width:8.33%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.bars .b i{display:block;width:100%;background:var(--badge);border-radius:4px 4px 0 0;min-height:0;transition:height .8s ease}
+.bars .b.now i{background:var(--ink)}
+.bars .b em{font-style:normal;font-family:var(--mono);font-size:clamp(11px,1.6vh,22px);color:var(--ink);margin-bottom:.6vh;font-variant-numeric:tabular-nums}
+.axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:clamp(10px,1.4vh,18px);color:var(--muted)}
+.empty{color:var(--muted);font-size:clamp(14px,2.2vh,28px);align-self:center;text-align:center}
+
+.foot{display:flex;justify-content:space-between;align-items:center;gap:2vw;min-height:5vh}
+.cta{font-size:clamp(14px,2.4vh,32px);color:var(--muted)}
+.cta b{color:var(--ink)}
+.ticker{font-size:clamp(14px,2.4vh,32px);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
+.ticker .new{color:var(--badge);font-weight:600}
+
+.celebrate{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .6s}
+.celebrate.show{opacity:1}
+.celebrate div{background:var(--badge);color:#121A16;font-family:var(--display);font-weight:900;font-stretch:115%;font-size:clamp(48px,13vh,180px);padding:3vh 5vw;border-radius:2vw;text-align:center;line-height:1;box-shadow:0 2vh 8vh rgba(0,0,0,.5)}
+.celebrate small{display:block;font-family:var(--body);font-weight:600;font-stretch:100%;font-size:.28em;margin-top:2vh}
+canvas{position:fixed;inset:0;pointer-events:none}
+.fs{position:fixed;right:1.2vw;bottom:1.2vh;font:500 13px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;transition:opacity .4s}
+.idle .fs{opacity:0}
+.idle{cursor:none}
+@media (max-aspect-ratio: 1/1){
+  body{overflow:auto;height:auto}
+  main{grid-template-columns:1fr}
+  .side{grid-template-rows:auto 40vh}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker<span class="x" id="host" hidden></span></div>
+  <div class="status" id="status"><span class="dot" aria-hidden="true"></span><span id="statustext">Live</span></div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <p class="eyebrow" id="eventname">Tonight</p>
+    <div class="big" id="count" aria-live="polite">0</div>
+    <p class="label">connections made</p>
+    <div class="goal">
+      <div class="goaltext"><b id="goaltext">0 / 100</b><span id="goalleft">Goal: 100</span></div>
+      <div class="bar" role="progressbar" aria-label="Progress to goal" aria-valuemin="0" id="bar"><div class="fill" id="fill"></div></div>
+    </div>
+  </section>
+
+  <section class="side">
+    <div class="tiles">
+      <div class="tile"><b id="claimed">0</b><span>people set up a badge</span></div>
+      <div class="tile"><b id="thisq">0</b><span id="thisqlabel">connections in this 15 minutes</span></div>
+    </div>
+    <div class="chart">
+      <p class="eyebrow">Connections every 15 minutes</p>
+      <div class="bars" id="bars"><p class="empty" style="margin:auto">Bars show up as people connect.</p></div>
+      <div class="axis" id="axis"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="cta" id="cta"><b>Tap a badge to connect.</b> Both of you get each other's contact.</p>
+  <p class="ticker" id="ticker" hidden></p>
+</footer>
+
+<div class="celebrate" id="celebrate" aria-live="assertive"><div>Goal reached!<small id="celebratesub"></small></div></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<button class="fs" id="fs" type="button">Full screen (F)</button>
+
+<script>
+(function () {
+  var EV = location.pathname.split('/')[1];
+  var qs = new URLSearchParams(location.search);
+  var goal = Math.max(1, Math.min(100000, parseInt(qs.get('goal'), 10) || 100));
+  var host = (qs.get('host') || '').slice(0, 40);
+  var POLL = 5000;
+  var $ = function (id) { return document.getElementById(id); };
+  if (host) { $('host').hidden = false; $('host').textContent = ' \u00d7 ' + host; }
+  $('bar').setAttribute('aria-valuemax', goal);
+
+  var shown = 0, last = null, wasReached = null, lastOk = Date.now();
+
+  function fmt(n) { return Number(n || 0).toLocaleString('en-CA'); }
+  function tween(el, from, to) {
+    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(to); return; }
+    var t0 = performance.now(), dur = Math.min(1200, 200 + Math.abs(to - from) * 60);
+    (function step(t) {
+      var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+  function hm(iso) { return new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[ap]\.?m\.?/i, ''); }
+
+  function render(s) {
+    var n = s.connections || 0;
+    if (s.eventName) $('eventname').textContent = s.eventName;
+    tween($('count'), shown, n); shown = n;
+    $('claimed').textContent = fmt(s.claimed);
+    var pct = Math.min(100, n / goal * 100);
+    $('fill').style.width = pct + '%';
+    $('bar').setAttribute('aria-valuenow', n);
+    $('goaltext').textContent = fmt(n) + ' / ' + fmt(goal);
+    var reached = n >= goal;
+    $('goalleft').textContent = reached ? 'Goal reached' : fmt(goal - n) + ' to go';
+    $('hero').classList.toggle('reached', reached);
+    if (reached && wasReached === false) celebrate(n);
+    wasReached = reached;
+
+    // Bars: the last 12 quarter-hours
+    var q = (s.perQuarterHour || []).slice(-12);
+    var cur = q.length ? q[q.length - 1] : null;
+    var nowQ = Math.floor(Date.now() / 900000) * 900000;
+    $('thisq').textContent = fmt(cur && Date.parse(cur.at) === nowQ ? cur.n : 0);
+    $('thisqlabel').textContent = 'connections since ' + new Date(nowQ).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+    var bars = $('bars'), axis = $('axis');
+    if (!q.length) { bars.innerHTML = '<p class="empty" style="margin:auto">Bars show up as people connect.</p>'; axis.innerHTML = ''; }
+    else {
+      var max = Math.max.apply(null, q.map(function (x) { return x.n; }).concat([1]));
+      bars.innerHTML = q.map(function (x, i) {
+        var h = Math.round(x.n / max * 82);
+        return '<div class="b' + (i === q.length - 1 ? ' now' : '') + '" title="' + hm(x.at) + ': ' + x.n + ' connections"><em>' + (x.n ? x.n : '') + '</em><i style="height:' + h + '%"></i></div>';
+      }).join('');
+      axis.innerHTML = '<span>' + hm(q[0].at) + '</span>' + (q.length > 2 ? '<span>' + hm(q[Math.floor(q.length / 2)].at) + '</span>' : '') + '<span>' + (q.length > 1 ? hm(q[q.length - 1].at) : '') + '</span>';
+    }
+
+    // Optional first-names ticker (only if the server has LIVE_NAMES on)
+    var t = $('ticker');
+    if (s.liveNames && s.recent && s.recent.length) {
+      t.hidden = false;
+      t.innerHTML = s.recent.slice(0, 4).map(function (r, i) {
+        var txt = esc(r.a) + ' + ' + esc(r.b);
+        return i === 0 ? '<span class="new">' + txt + '</span>' : txt;
+      }).join(' \u00b7 ');
+    } else t.hidden = true;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function poll() {
+    fetch('/api/nw?action=stats&event=' + encodeURIComponent(EV), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (s) {
+      lastOk = Date.now(); last = s; render(s);
+      $('status').classList.remove('stale'); $('statustext').textContent = 'Live';
+      if (s.endedAt) ended(s);
+    }).catch(function () {
+      if (Date.now() - lastOk > 20000) { $('status').classList.add('stale'); $('statustext').textContent = 'Reconnecting\u2026'; }
+    }).then(function () { busy = false; if (!over) schedule(); });
+  }
+  // Each check can cost a Blob read, so checks stop while the tab is hidden or minimized
+  // and start again the moment it's shown.
+  // After "End event" in /admin: freeze on the final numbers and stop checking for good.
+  var over = false;
+  function ended(s) {
+    over = true; clearTimeout(timer);
+    $('status').classList.add('ended'); $('statustext').textContent = 'Event ended · final numbers';
+    $('cta').innerHTML = '<b>Thanks for coming!</b> Your contacts are saved under My contacts.';
+  }
+  var timer = null, busy = false;
+  function schedule() { clearTimeout(timer); timer = null; if (!document.hidden) timer = setTimeout(run, POLL); }
+  function run() { timer = null; if (over || busy || document.hidden) return; busy = true; poll(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !timer && !busy) run(); });
+  run();
+  setInterval(function () { if (last && !over) render(last); }, 60000); // keep "last 15 min" honest when nothing changes
+
+  // Goal moment: a big card and a short burst of confetti.
+  function celebrate(n) {
+    $('celebratesub').textContent = fmt(n) + (n === 1 ? ' connection' : ' connections') + (host ? ' at ' + host : '');
+    $('celebrate').classList.add('show');
+    setTimeout(function () { $('celebrate').classList.remove('show'); }, 7000);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = $('confetti'), ctx = c.getContext('2d');
+    c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; ctx.scale(devicePixelRatio, devicePixelRatio);
+    var colors = ['#F2C230', '#4CC38A', '#F2F6F3', '#E8A0BF', '#7FB2F0'];
+    var parts = []; for (var i = 0; i < 220; i++) parts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .6, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, w: 6 + Math.random() * 8, h: 4 + Math.random() * 6, c: colors[i % colors.length], s: (Math.random() - .5) * .2 });
+    var t0 = performance.now();
+    (function frame(t) {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .03; p.r += p.s; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+      if (t - t0 < 6000) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(t0);
+  }
+
+  // Full screen + hide the cursor and button when the mouse is still.
+  function fs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  $('fs').addEventListener('click', fs);
+  addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F') fs(); });
+  var idleT; function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function () { document.body.classList.add('idle'); }, 3000); }
+  addEventListener('mousemove', wake); wake();
+  // Ask the screen not to sleep, where the browser supports it.
+  if (navigator.wakeLock) { var lock = function () { navigator.wakeLock.request('screen').catch(function () {}); }; lock(); document.addEventListener('visibilitychange', function () { if (!document.hidden) lock(); }); }
+})();
+</script>
+</body>
+</html>

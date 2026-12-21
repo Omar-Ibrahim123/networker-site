@@ -1,0 +1,13 @@
+{
+  "name": "networker-cloudflare",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply networker --local && wrangler dev",
+    "test": "node --test test/api.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}
