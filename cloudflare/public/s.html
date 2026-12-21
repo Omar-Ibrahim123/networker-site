@@ -27,6 +27,9 @@
   var m = location.pathname.match(/\/s\/([A-Za-z0-9]+)/);
   var code = (m ? m[1] : new URLSearchParams(location.search).get('c') || '').toUpperCase();
   var me = NW.me();
+  // Set by the server when a link or redirect opened this page, not a tap or scan: then the visitor presses
+  // Connect themselves, so no web page can connect them (and share their email) unasked.
+  var ask = new URLSearchParams(location.search).get('ask') === '1';
   if (!me) document.getElementById('listlink').hidden = true;
 
   function msg(title, body) {
@@ -39,7 +42,7 @@
     if (b.status === 'unclaimed') return me ? notSetUp() : setup(b.liveNames, b.linkedin);
     if (b.status !== 'claimed') return fail();
     if (me && me.code === code) return self(b.profile);
-    if (me) return connect();
+    if (me) return connect(ask);
     publicView(b.profile);
   }).catch(fail);
 
@@ -85,19 +88,28 @@
     '</div>';
   }
 
+  function askFirst(p) {
+    view.innerHTML = '<div class="section">' + NW.card(p) +
+      '<div class="callout"><b>Connect with ' + NW.esc(p.name) + '?</b><span>' + (p.sample ? 'This is a sample profile. It won\u2019t get your details.' : 'You\u2019ll both be added to each other\u2019s contacts, and you\u2019ll see each other\u2019s email.') + '</span></div>' +
+      '<button class="btn primary" type="button" id="doconnect">Connect</button>' +
+    '</div>';
+    document.getElementById('doconnect').addEventListener('click', function () { this.disabled = true; connect(); });
+  }
+
   function publicView(p) {
     view.innerHTML = '<div class="section">' + NW.card(p) +
       '<div class="callout"><b>Want to connect?</b><span>Tap your own NetWorker badge first to pair this phone. Then tap this badge again, and you\u2019ll both be added to each other\u2019s contacts.</span></div>' +
     '</div>';
   }
 
-  function connect() {
-    NW.api('connect', { code: code }).then(function (r) {
+  function connect(ask) {
+    NW.api('connect', { code: code, ask: !!ask }).then(function (r) {
       if (r.httpStatus === 401) {
         NW.clearMe(); me = null; document.getElementById('listlink').hidden = true;
         return NW.badge(code, 'none').then(function (b) { b.profile ? publicView(b.profile) : fail(); });
       }
       if (r.status === 'unclaimed') return notSetUp();
+      if (r.status === 'ask') return askFirst(r.profile);
       if (r.status === 'self') return self(r.profile);
       if (r.status !== 'connected') return fail();
       var p = r.profile;

@@ -28,12 +28,15 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Badge lookups, setups and connects allowed per internet address per minute (api.js tooManyLookups).
+  "ratelimits": [{ "name": "LOOKUP_LIMIT", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } }],
   "observability": { "enabled": true },
   // Test copy: its own Worker (networker-preview.<account>.workers.dev) and its own empty database.
   "env": {
     "preview": {
       "name": "networker-preview",
       "vars": { "DEFAULT_EVENT": "demo", "LINKEDIN_CLIENT_ID": "86z31xei73gizp" },
+      "ratelimits": [{ "name": "LOOKUP_LIMIT", "namespace_id": "1002", "simple": { "limit": 600, "period": 60 } }],
       "d1_databases": [
         {
           "binding": "DB",

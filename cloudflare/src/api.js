@@ -132,7 +132,10 @@ async function countPair(env, eventId, me, other, meName, otherName) {
   const ops = [
     env.DB.prepare('UPDATE events SET connections = connections + 1, updated_at = ? WHERE id = ?').bind(t, eventId),
     env.DB.prepare('INSERT INTO quarters (event_id, q, n) VALUES (?, ?, 1) ON CONFLICT (event_id, q) DO UPDATE SET n = n + 1').bind(eventId, q),
-    env.DB.prepare('INSERT INTO recent (event_id, a_name, b_name, ca, cb, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND live_names = 1)')
+    // First names go on the live screen only if both badges belong to events that show names
+    // (so both people saw that line when they set up their badge).
+    env.DB.prepare('INSERT INTO recent (event_id, a_name, b_name, ca, cb, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND live_names = 1)' +
+      ' AND EXISTS (SELECT 1 FROM codes c JOIN events e ON e.id = c.event_id WHERE c.code = ?5 AND e.live_names = 1)')
       .bind(eventId, firstName(meName), firstName(otherName), me, other, t),
   ];
   await env.DB.batch(ops);
@@ -165,8 +168,14 @@ function normLink(kind, raw) {
   try {
     const u = new URL(v);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    // The LinkedIn, X and GitHub buttons only ever open that network, so a look-alike site can't hide behind them.
+    if (HOSTS[kind] && !onNetwork(kind, u)) return '';
     return u.toString();
   } catch (e) { return ''; }
+}
+const HOSTS = { linkedin: ['linkedin.com'], x: ['x.com', 'twitter.com'], github: ['github.com'] };
+function onNetwork(kind, u) {
+  try { const h = new URL(u).hostname; return HOSTS[kind].some((d) => h === d || h.endsWith('.' + d)); } catch (e) { return false; }
 }
 // Photos only from LinkedIn's own image server (filled by "Fill in with LinkedIn").
 function photoOk(u) {
@@ -187,6 +196,7 @@ function cleanProfile(p) {
 const pub = (code, p, sample, withEmail) => {
   const links = Object.assign({}, p.links || {});
   if (!withEmail) delete links.email;
+  Object.keys(HOSTS).forEach((k) => { if (links[k] && !onNetwork(k, links[k])) delete links[k]; });  // saved before this rule
   return { code, name: p.name, headline: p.headline || '', org: p.org || '', lookingFor: p.lookingFor || '', photo: p.photo || '', links, sample: !!sample };
 };
 
@@ -216,16 +226,28 @@ async function ensureConn(env, owner, other, how) {
 
 // A phone can start at most NEW_CONN_MAX new connections in NEW_CONN_WINDOW (real networking is far slower),
 // so a stolen list of badge codes can't be used to collect everyone's email in one go.
+// The count and the insert are one statement, so many taps sent at the same moment can't all slip under the limit.
 const NEW_CONN_MAX = 30, NEW_CONN_WINDOW = 10 * 60 * 1000;
-async function tooManyNew(env, me, other) {
+async function connectLimited(env, me, other) {
   const since = new Date(Date.now() - NEW_CONN_WINDOW).toISOString();
-  const res = await env.DB.batch([
-    env.DB.prepare('SELECT 1 AS x FROM connections WHERE owner = ? AND other = ?').bind(me, other),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM connections WHERE owner = ? AND how = 'you' AND saved_at > ?").bind(me, since),
-  ]);
-  if (res[0].results.length) return false;  // already connected: just show them again
   const max = env.NEW_CONN_MAX != null && env.NEW_CONN_MAX !== '' ? Number(env.NEW_CONN_MAX) : NEW_CONN_MAX;  // tests lower it
-  return res[1].results[0].n >= max;
+  const t = now();
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO connections (owner, other, how, saved_at) SELECT ?1, ?2, 'you', ?3 WHERE (SELECT COUNT(*) FROM connections WHERE owner = ?1 AND how = 'you' AND saved_at > ?4) < ?5")
+    .bind(me, other, t, since, max).run();
+  if (r.meta.changes) return { conn: { other, how: 'you', savedAt: t, note: '' }, created: true };
+  const c = await env.DB.prepare('SELECT * FROM connections WHERE owner = ? AND other = ?').bind(me, other).first();
+  if (!c) return null;  // over the limit
+  return { conn: { other, how: c.how, savedAt: c.saved_at, note: c.note || '' }, created: false };
+}
+
+// Badge lookups, setups and connects are limited per internet address, checked before the answer is looked up,
+// so nobody can find badges by trying codes. The limit (wrangler.jsonc) is high enough for a whole venue on one Wi-Fi.
+async function tooManyLookups(env, request) {
+  if (!env.LOOKUP_LIMIT) return false;
+  let ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (ip.includes(':')) ip = ip.split(':').slice(0, 4).join(':');  // one IPv6 connection has many addresses
+  try { return !(await env.LOOKUP_LIMIT.limit({ key: ip })).success; }
+  catch (e) { console.error('Lookup limit:', e && e.message); return false; }
 }
 
 function newCode() {
@@ -248,6 +270,10 @@ export async function handleApi(request, env, ctx) {
     let b = {};
     if (request.method === 'POST') { try { const j = await request.json(); if (j && typeof j === 'object') b = j; } catch (e) {} }
     const action = b.action || q.action;
+
+    if ((action === 'badge' || action === 'claim' || action === 'connect') && await tooManyLookups(env, request)) {
+      return send(429, { error: 'Too many requests from this network. Wait a minute, then try again.' });
+    }
 
     if (action === 'badge') {
       const code = String(q.code || b.code || '').toUpperCase();
@@ -311,8 +337,12 @@ export async function handleApi(request, env, ctx) {
       if (code === me) return send(200, { status: 'self', profile: pub(me, mine, false, true) });
       const found = await profileOf(env, code);
       if (!found) return send(200, { status: 'unclaimed' });
-      if (await tooManyNew(env, me, code)) return send(429, { error: 'You\u2019ve connected with a lot of badges in the last few minutes. Wait a little, then tap again.' });
-      const r = await ensureConn(env, me, code, 'you');
+      // Opened from a link, not a tap: show people already met, otherwise let the visitor decide first.
+      if (b.ask && !(await env.DB.prepare('SELECT 1 AS x FROM connections WHERE owner = ? AND other = ?').bind(me, code).first())) {
+        return send(200, { status: 'ask', profile: pub(code, found.p, found.sample, false) });
+      }
+      const r = await connectLimited(env, me, code);
+      if (!r) return send(429, { error: 'You\u2019ve connected with a lot of badges in the last few minutes. Wait a little, then tap again.' });
       if (!found.sample) {
         const r2 = await ensureConn(env, code, me, 'them');
         // Count each real pair once (samples don't count), in the event of the badge that tapped.
@@ -341,6 +371,13 @@ export async function handleApi(request, env, ctx) {
         out.push(Object.assign(pub(r.other, p, sample, true), { how: r.how, savedAt: r.saved_at, note: r.note || '' }));
       });
       return send(200, { contacts: out });
+    }
+
+    // Unpair: the key stops working everywhere, not just on this phone. A fresh key is made and only
+    // its fingerprint is kept, so no copy of the old key (old address, browser history, another phone) still works.
+    if (action === 'unpair') {
+      await env.DB.prepare('UPDATE profiles SET owner_hash = ?, updated_at = ? WHERE code = ?').bind(sha(crypto.randomBytes(24).toString('base64url')), now(), me).run();
+      return send(200, { ok: true });
     }
 
     if (action === 'me') return send(200, { profile: pub(me, mine, false, true), linkedin: linkedinOn(env) });

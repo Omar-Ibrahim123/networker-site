@@ -16,7 +16,8 @@
   if (/^#nwpair=/.test(hash)) hash = '';
   try {
     var me = localStorage.getItem('nw_me_v1');
-    if (me && !/^#li/.test(hash)) hash = '#nwpair=' + encodeURIComponent(me);
+    // Only for the badge pages, which take the pairing and wipe it from the address.
+    if (me && !/^#li/.test(hash) && /^\/(s\/[A-Za-z0-9]{1,12}|s|app|list|me)\/?$/.test(path)) hash = '#nwpair=' + encodeURIComponent(me);
   } catch (e) {}
   location.replace(TARGET + path + location.search + hash);
 })();
