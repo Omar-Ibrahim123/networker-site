@@ -165,6 +165,20 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 @media (max-width:900px){.video{grid-template-columns:1fr;gap:28px}}
 
 /* One night, in order */
+.night-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:56px}
+@media (max-width:760px){.night-head{grid-template-columns:1fr}}
+.moment{display:grid;grid-template-columns:180px minmax(0,1fr) minmax(0,1fr);gap:24px 48px;padding:44px 0;border-top:2px solid var(--ink)}
+.moment .t{font-family:var(--display);font-weight:900;font-stretch:118%;font-size:26px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.moment .t small{display:block;font-family:var(--body);font-stretch:100%;font-weight:500;font-size:14px;letter-spacing:0;color:var(--muted);margin-top:8px}
+.moment h3{font-weight:850;font-stretch:112%;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em}
+.moment .copy p{color:var(--muted);margin-top:14px;max-width:32em}
+.moment .copy p b{color:var(--ink);font-weight:600}
+.moment .copy ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:16px}
+.moment .copy li{padding-left:20px;position:relative}
+.moment .copy li::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:50%;background:var(--sticker);box-shadow:0 0 0 1.5px var(--ink)}
+.moment .show{min-width:0}
+@media (max-width:980px){.moment{grid-template-columns:140px minmax(0,1fr)}.moment .show{grid-column:2}}
+@media (max-width:640px){.moment{grid-template-columns:1fr;gap:18px;padding:36px 0}.moment .show{grid-column:auto}.moment .t{font-size:26px}}
 
 /* Small product pictures inside the night */
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -199,19 +213,51 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 .report dd{margin:2px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .report .f{padding:10px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 @media (max-width:520px){.report dl{grid-template-columns:repeat(2,minmax(0,1fr))}.report dl div{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important}.report dl div:nth-child(2n){border-right:0!important}.report dl div:nth-last-child(-n+2){border-bottom:0!important}}
+.contacts{display:grid;gap:8px;margin-top:14px;max-width:420px}
+.contacts div{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;min-width:0}
+.contacts .face{width:32px;height:32px;font-size:12px}
+.contacts p{line-height:1.35}
+.contacts p span{color:var(--muted);font-size:12.5px;display:block;line-height:1.3}
+.contacts em{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
 
 /* The big screen: the one loud moment on the page */
+.live{background:var(--screen);color:var(--screen-ink);margin:0 calc(50% - 50vw);padding:72px 0 80px}
+.live .wrap{display:grid;gap:40px}
+.live-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.live-brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:850;font-stretch:118%;font-size:clamp(20px,2.4vw,30px)}
+.live-brand i{width:clamp(34px,3.6vw,46px);height:clamp(34px,3.6vw,46px);border-radius:10px;background:var(--sticker);display:grid;place-items:center}
+.live-brand svg{width:55%;height:55%}
+.live-brand span{font-weight:500;font-stretch:100%;color:var(--screen-muted)}
 .onair{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--screen-muted)}
 .onair::before{content:"";width:11px;height:11px;border-radius:50%;background:#4CC38A;box-shadow:0 0 0 5px rgba(76,195,138,.18)}
+.live-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:end}
+.count{font-family:var(--display);font-weight:900;font-stretch:125%;font-size:clamp(100px,min(15vw,26vh),220px);line-height:.82;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.count-label{font-family:var(--display);font-weight:800;font-stretch:110%;font-size:clamp(22px,2.6vw,34px);margin-top:18px}
 .goal{margin-top:36px;display:grid;gap:12px}
 .goal-text{display:flex;justify-content:space-between;gap:12px;font-size:clamp(16px,1.6vw,20px);font-weight:600}
 .goal-text span{color:var(--screen-muted)}
 .goal-bar{height:18px;border-radius:999px;background:var(--screen-line);overflow:hidden}
 .goal-fill{height:100%;width:0;background:var(--sticker);border-radius:999px}
 .goal.done .goal-text span{color:var(--sticker)}
+.live-side{display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tile{border:1px solid var(--screen-line);border-radius:16px;padding:18px 18px 16px}
+.tile b{display:block;font-family:var(--display);font-weight:900;font-stretch:120%;font-size:clamp(40px,4.4vw,60px);line-height:1;font-variant-numeric:tabular-nums}
+.tile span{font-size:14px;color:var(--screen-muted);display:block;margin-top:8px;line-height:1.35}
+.qchart{border:1px solid var(--screen-line);border-radius:16px;padding:18px}
+.qchart p{font-size:14px;color:var(--screen-muted)}
 .qbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:18px}
-.qbars div{background:var(--sticker);border-radius:5px 5px 0 0;transform-origin:bottom}
+.qbars div{background:var(--sticker);border-radius:5px 5px 0 0;height:0}
 .qbars div:last-child{background:var(--screen-ink)}
+.qaxis{display:flex;justify-content:space-between;font-size:12px;color:var(--screen-muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.live-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;padding-top:28px;border-top:1px solid var(--screen-line)}
+.live-foot h3{font-weight:850;font-stretch:112%;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.015em}
+.live-foot .t{font-family:var(--display);font-weight:900;font-stretch:125%;font-size:30px;line-height:1;color:var(--sticker);margin-bottom:14px}
+.live-foot p{color:var(--screen-muted);max-width:34em}
+.live-foot p + p{margin-top:12px}
+.live-foot a{color:var(--screen-ink)}
+@media (max-width:900px){.live-grid,.live-foot{grid-template-columns:1fr;gap:32px}}
+@media (max-width:440px){.tiles{grid-template-columns:1fr}}
 
 /* Why hosts use it */
 .why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:56px}
@@ -283,85 +329,6 @@ footer{border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:28px;padding-bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
 footer a{color:var(--muted)}
 
-/* "One event night": a pinned stage. The screen stays put and each step changes in place as you scroll.
-   Without JS (or with reduced motion) the steps simply stack. */
-.night-intro{padding-bottom:40px}
-.scene{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px 64px;align-items:center;padding:48px 0;border-top:2px solid var(--ink)}
-.scene .step{font-weight:600;font-size:15px;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:10px}
-.scene .step::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--sticker);box-shadow:0 0 0 1.5px var(--ink)}
-.scene h3{font-weight:900;font-stretch:118%;font-size:clamp(30px,4vw,54px);letter-spacing:-.025em;line-height:.98}
-.scene .copy p:not(.step){color:var(--muted);margin-top:18px;max-width:30em;font-size:18px}
-.scene .copy p b{color:var(--ink);font-weight:600}
-.scene .vis{display:grid;justify-items:center;min-width:0}
-.scene .vis > *{width:100%;max-width:460px}
-.scene.dark{background:var(--screen);color:var(--screen-ink);margin:0 calc(50% - 50vw);padding-left:calc(50vw - 50%);padding-right:calc(50vw - 50%);border-top:0}
-.scene.dark .step,.scene.dark .copy p:not(.step){color:var(--screen-muted)}
-.scene.dark .step::before{box-shadow:none}
-@media (max-width:860px){.scene{grid-template-columns:1fr;gap:28px}}
-
-.sheet{grid-template-columns:repeat(4,minmax(0,1fr))}
-.livecard{background:var(--screen);color:var(--screen-ink);border:1px solid var(--screen-line);border-radius:20px;padding:22px;display:grid;gap:6px}
-.lc-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.lc-brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:850;font-stretch:115%;font-size:17px}
-.lc-brand i{width:26px;height:26px;border-radius:7px;background:var(--sticker);display:grid;place-items:center}
-.lc-brand svg{width:15px;height:15px}
-.lc-brand span{font-weight:500;font-stretch:100%;color:var(--screen-muted)}
-.lc-count{font-family:var(--display);font-weight:900;font-stretch:125%;font-size:clamp(84px,11vw,150px);line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:14px}
-.lc-label{font-family:var(--display);font-weight:800;font-stretch:110%;font-size:20px}
-.livecard .goal{margin-top:14px}
-.livecard .qbars{height:70px;margin-top:14px}
-
-/* Pinned mode, switched on by JS */
-.pinned .scroller{position:relative}
-.pinned .stage{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100svh - 64px);overflow:hidden;transition:background-color .5s ease,color .5s ease}
-.pinned .stage.is-dark{background:var(--screen);color:var(--screen-ink)}
-.pinned .scenes{position:relative;height:100%}
-.pinned .scene{position:absolute;inset:0;padding:0 max(20px,env(safe-area-inset-left,0px)) 64px;border-top:0;margin:0;background:none}
-.pinned .scene.dark{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-.pinned .scene .copy,.pinned .scene .vis{will-change:transform,opacity}
-.rail{display:none}
-.pinned .rail{display:flex;position:absolute;left:50%;bottom:22px;transform:translateX(-50%);gap:6px;margin:0;padding:6px;list-style:none;border-radius:999px;background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.pinned .stage.is-dark .rail{background:rgba(255,255,255,.06);border-color:var(--screen-line)}
-.rail li{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;color:var(--muted);white-space:nowrap;transition:background-color .3s,color .3s}
-.stage.is-dark .rail li{color:var(--screen-muted)}
-.rail li.on{background:var(--ink);color:var(--stock)}
-.stage.is-dark .rail li.on{background:var(--sticker);color:var(--sticker-ink)}
-@media (max-width:860px){
-  .pinned .scene{align-content:center;gap:22px;padding-bottom:70px}
-  .pinned .scene h3{font-size:clamp(28px,8vw,40px)}
-  .pinned .scene .copy p:not(.step){font-size:16px;margin-top:12px}
-  .pinned .scene .vis > *{max-width:400px}
-  .rail li{font-size:0;width:9px;height:9px;padding:0;background:var(--line)}
-  .stage.is-dark .rail li{background:var(--screen-line)}
-  .rail li.on{width:26px}
-}
-@media (max-width:860px){
-  .pinned .scene .copy p:not(.step){font-size:15px;line-height:1.5}
-  .pinned .scene .step{margin-bottom:8px}
-  .pinned .sheet p,.pinned .report .f{display:none}
-  .pinned .report dl div:nth-child(n+5){display:none}
-  .pinned .report dl div:nth-child(3),.pinned .report dl div:nth-child(4){border-bottom:0!important}
-  .pinned .lc-count{font-size:64px;margin-top:8px}
-  .pinned .livecard{padding:16px;gap:4px}
-  .pinned .livecard .qbars{height:40px;margin-top:8px}
-  .pinned .livecard .goal{margin-top:8px}
-  .pinned .sheet div{font-size:10px}
-}
-@media (max-width:860px) and (max-height:640px){
-  .pinned .scene h3{font-size:26px}
-  .pinned .scene .vis > *{max-width:330px}
-}
-
-/* The big statement fills in word by word as you scroll, while it stays on screen. */
-.say{font-weight:900;font-stretch:118%;font-size:clamp(36px,6vw,84px);letter-spacing:-.03em;line-height:1}
-.sayer{padding:96px 0 0}
-.pinned .sayer{height:220vh;padding:0}
-.pinned .say-stage{position:sticky;top:64px;height:calc(100vh - 64px);height:calc(100svh - 64px);display:grid;align-items:center}
-.say .w{transition:color .25s linear}
-.pinned .say .w{color:color-mix(in srgb,var(--ink) 16%,var(--stock))}
-.pinned .say .w.lit{color:var(--ink)}
-.why-wrap{padding-top:56px}
-.pinned .why-wrap{padding-top:0}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -377,7 +344,7 @@ footer a{color:var(--muted)}
     <a class="logo" href="#main" aria-label="NetWorker, back to top"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14201A" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
     <nav aria-label="Main">
       <a href="#night">How a night goes</a>
-      <a href="#why">For hosts</a>
+      <a href="#hosts">For hosts</a>
       <a href="#pricing">Pricing</a>
       <a class="btn solid sm" href="#contact">Book a demo</a>
     </nav>
@@ -451,131 +418,149 @@ footer a{color:var(--muted)}
   </section>
 
   <section class="rule" id="night" aria-labelledby="night-title">
-    <div class="wrap sec night-intro">
-      <h2 id="night-title">One event night with NetWorker.</h2>
-      <p class="intro">Keep scrolling. Here's what you, your guests and the room see, from before the doors open to the day after.</p>
+    <div class="wrap sec" style="padding-bottom:56px">
+      <div class="night-head">
+        <div>
+          <h2 id="night-title">One event night with NetWorker.</h2>
+          <p class="intro">Here's what you, your guests and the room see, from before the doors open to the day after.</p>
+        </div>
+      </div>
+
+      <article class="moment">
+        <p class="t">Before<small>Host</small></p>
+        <div class="copy">
+          <h3>Stickers go on your badges.</h3>
+          <p>Every badge gets a small NFC sticker and a QR code with its own link. You keep printing badges the way you already do. We write and test the stickers, or you print the sticker sheet and do it yourself.</p>
+        </div>
+        <div class="show">
+          <div class="sheet" aria-label="Sample sticker sheet">
+            <div>56Z3CY</div><div>83E7R7</div><div>8FT5ED</div><div>93RGHE</div>
+            <p>Each sticker has a short code and a matching QR code on the printable sheet.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="moment">
+        <p class="t">Check-in<small>Guests</small></p>
+        <div class="copy">
+          <h3>Guests tap their own badge first.</h3>
+          <p>A sign at check-in tells them what to do. <b>Fill in with LinkedIn</b> brings in their name, email and photo. They add what they do, where they work or study, what they're looking for, and links to LinkedIn, GitHub or a website.</p>
+          <p>Saving pairs their phone with their badge. It takes about 30 seconds, with nothing to download.</p>
+        </div>
+        <div class="show">
+          <div class="form" aria-label="Sample badge setup form">
+            <div class="lifill"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2"/><path fill="#fff" d="M7 9.5h2.6V18H7zM8.3 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.2 9.5h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.8 0 3.3 1.8 3.3 4.2V18H17v-4c0-1 0-2.2-1.4-2.2s-1.6 1.1-1.6 2.1V18h-2.8z"/></svg>Fill in with LinkedIn</div>
+            <div class="row"><span>What you do</span><b>Product designer</b></div>
+            <div class="row"><span>Looking for</span><b>Early-stage teams that need design help</b></div>
+            <div class="save">Save and pair this phone</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="moment">
+        <p class="t">Mingling<small>Guests</small></p>
+        <div class="copy">
+          <h3>One tap, and it works both ways.</h3>
+          <p>One guest holds their phone to the other's badge. Their profile opens, and <b>each of them is added to the other's contacts</b>. Nobody types a name into a search bar mid-conversation.</p>
+          <p>Each guest can leave a note on the connection, like "Send her the deck on Monday". Only they can see it.</p>
+        </div>
+        <div class="show">
+          <div class="both" aria-label="Both people get each other's contact">
+            <div class="side"><span class="face" style="background:#F6D97A">PN</span><small>Priya's contacts</small><b>+ Daniel</b></div>
+            <svg class="arrows" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14h26l-6-6M34 26H8l6 6"/></svg>
+            <div class="side"><span class="face" style="background:#BFE0CF">DO</span><small>Daniel's contacts</small><b>+ Priya</b></div>
+          </div>
+        </div>
+      </article>
     </div>
 
-    <div class="scroller" id="scroller">
-      <div class="stage" id="stage">
-        <div class="scenes wrap">
-
-          <div class="scene" data-label="Before">
-            <div class="copy">
-              <p class="step">Before the event</p>
-              <h3>Stickers go on your badges.</h3>
-              <p>Every badge gets a small NFC sticker and a QR code with its own link. Keep printing badges the way you already do. We write and test the stickers, or you print the sticker sheet and do it yourself.</p>
-            </div>
-            <div class="vis">
-              <div class="sheet" aria-label="Sample sticker sheet">
-                <div>56Z3CY</div><div>83E7R7</div><div>8FT5ED</div><div>93RGHE</div>
-                <div>A4K9QZ</div><div>C2M7TX</div><div>H8P3WN</div><div>K5R2VB</div>
-                <p>Each sticker has a short code and a matching QR code on the printable sheet.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="scene" data-label="Check-in">
-            <div class="copy">
-              <p class="step">At check-in</p>
-              <h3>Guests tap their own badge first.</h3>
-              <p><b>Fill in with LinkedIn</b> brings in their name, email and photo. They add what they do and what they're looking for. Saving pairs their phone with their badge. About 30 seconds, nothing to download.</p>
-            </div>
-            <div class="vis">
-              <div class="form" aria-label="Sample badge setup form">
-                <div class="lifill"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2"/><path fill="#fff" d="M7 9.5h2.6V18H7zM8.3 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.2 9.5h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.8 0 3.3 1.8 3.3 4.2V18H17v-4c0-1 0-2.2-1.4-2.2s-1.6 1.1-1.6 2.1V18h-2.8z"/></svg>Fill in with LinkedIn</div>
-                <div class="row"><span>What you do</span><b>Product designer</b></div>
-                <div class="row"><span>Looking for</span><b>Early-stage teams that need design help</b></div>
-                <div class="save">Save and pair this phone</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="scene" data-label="Mingling">
-            <div class="copy">
-              <p class="step">While they mingle</p>
-              <h3>One tap, and it works both ways.</h3>
-              <p>One guest holds their phone to the other's badge, and <b>each of them is added to the other's contacts</b>. They can leave a private note, like "Send her the deck on Monday".</p>
-            </div>
-            <div class="vis">
-              <div class="both" aria-label="Both people get each other's contact">
-                <div class="side"><span class="face" style="background:#F6D97A">PN</span><small>Priya's contacts</small><b>+ Daniel</b></div>
-                <svg class="arrows" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14h26l-6-6M34 26H8l6 6"/></svg>
-                <div class="side"><span class="face" style="background:#BFE0CF">DO</span><small>Daniel's contacts</small><b>+ Priya</b></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="scene dark" data-label="Big screen" id="hosts">
-            <div class="copy">
-              <p class="step">On the big screen</p>
-              <h3>The room watches the count climb.</h3>
-              <p>Put the live screen on any TV or projector. It shows connections made, how many people set up a badge and how busy each 15 minutes was. Set a goal, and the screen celebrates when the room reaches it. Names stay off unless you turn them on.</p>
-            </div>
-            <div class="vis">
-              <div class="livecard" aria-label="Sample live screen">
-                <div class="lc-top"><span class="lc-brand"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14201A" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker <span>&times; Your event</span></span><span class="onair">Live</span></div>
-                <div class="lc-count" id="lcount">100</div>
-                <p class="lc-label">connections made</p>
-                <div class="goal" id="goal">
-                  <div class="goal-text"><b id="lgoal">100 / 100</b><span id="lleft">Goal reached</span></div>
-                  <div class="goal-bar"><div class="goal-fill" id="lfill" style="width:100%"></div></div>
-                </div>
-                <div class="qbars" id="qbars"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="scene" data-label="Wrap-up">
-            <div class="copy">
-              <p class="step">At the end</p>
-              <h3>End the event with one button.</h3>
-              <p>From the host page, End event freezes every screen on the final numbers and thanks everyone for coming. Taps after that don't change the count. Reopen it if the night runs late.</p>
-            </div>
-            <div class="vis">
-              <div class="ended" aria-label="Sample live screen after the event ends">
-                <p class="st">Event ended, final numbers</p>
-                <b>112</b>
-                <p><strong>Thanks for coming!</strong> Your contacts are saved under My contacts.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="scene" data-label="After">
-            <div class="copy">
-              <p class="step">After the event</p>
-              <h3>A report for you. A recap for every guest.</h3>
-              <p>You get a report to share with sponsors, with a connection summary for each company in the room. Every guest gets an <b>email recap</b> of everyone they met, and can open <b>My contacts</b> or download it as a spreadsheet.</p>
-            </div>
-            <div class="vis">
-              <div class="report" aria-label="Sample networking report">
-                <div class="h"><b>Sample Mixer report</b><span>Ready the next day</span></div>
-                <dl>
-                  <div><dt>58</dt><dd>people set up a badge</dd></div>
-                  <div><dt>112</dt><dd>connections made</dd></div>
-                  <div><dt>3.9</dt><dd>connections per active person</dd></div>
-                  <div><dt>62%</dt><dd>made 3 or more connections</dd></div>
-                  <div><dt>12</dt><dd>companies with their own summary</dd></div>
-                  <div><dt>341</dt><dd>badge taps and scans</dd></div>
-                </dl>
-                <p class="f">Sample numbers, in the format of the real report.</p>
-              </div>
-            </div>
-          </div>
-
+    <div class="live" id="hosts" aria-labelledby="live-title">
+      <div class="wrap">
+        <div class="live-top">
+          <p class="live-brand"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14201A" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker <span>&times; Your event</span></p>
+          <p class="onair">Live</p>
         </div>
-        <ol class="rail" id="rail" aria-hidden="true"></ol>
+        <div class="live-grid" id="livegrid">
+          <div>
+            <div class="count" role="img" aria-label="Sample live screen: 100 connections made, goal of 100 reached"><span id="lcount" aria-hidden="true">100</span></div>
+            <p class="count-label" aria-hidden="true">connections made</p>
+            <div class="goal" id="goal" aria-hidden="true">
+              <div class="goal-text"><b id="lgoal">100 / 100</b><span id="lleft">Goal reached</span></div>
+              <div class="goal-bar"><div class="goal-fill" id="lfill" style="width:100%"></div></div>
+            </div>
+          </div>
+          <div class="live-side" aria-hidden="true">
+            <div class="tiles">
+              <div class="tile"><b id="lset">58</b><span>people set up a badge</span></div>
+              <div class="tile"><b id="lq">21</b><span>connections in this 15 minutes</span></div>
+            </div>
+            <div class="qchart">
+              <p>Connections every 15 minutes</p>
+              <div class="qbars" id="qbars"></div>
+              <div class="qaxis"><span>Doors open</span><span>Now</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="live-foot">
+          <div>
+            <p class="t">On the big screen</p>
+            <h3 id="live-title">The room watches the count climb.</h3>
+          </div>
+          <div>
+            <p>Put the live screen on any TV or projector from a laptop. It shows connections made, how many people set up a badge and how busy each 15 minutes was. Set a goal, and the screen celebrates when the room reaches it. Names stay off the screen unless you turn them on.</p>
+            <p>The numbers here are a sample. On the night, open the live screen from your host page and press F for full screen.</p>
+          </div>
+        </div>
       </div>
+    </div>
+
+    <div class="wrap" style="padding-bottom:96px">
+      <article class="moment" style="border-top:0">
+        <p class="t">Wrap-up<small>Host</small></p>
+        <div class="copy">
+          <h3>End the event with one button.</h3>
+          <p>From the host page, End event freezes every screen on the final numbers and thanks everyone for coming. Taps after that don't change the count. Reopen it if the night runs late.</p>
+        </div>
+        <div class="show">
+          <div class="ended" aria-label="Sample live screen after the event ends">
+            <p class="st">Event ended, final numbers</p>
+            <b>112</b>
+            <p><strong>Thanks for coming!</strong> Your contacts are saved under My contacts.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="moment">
+        <p class="t">After<small>Everyone</small></p>
+        <div class="copy">
+          <h3>A report for you. A recap for every guest.</h3>
+          <p>You get a networking report to share with sponsors and partners, ready to print or save as a PDF, with a summary of connections for each company in the room. Every guest gets an <b>email recap</b> of everyone they met. They can also open <b>My contacts</b> any time to see each connection, with photos and their notes, and download the list as a spreadsheet.</p>
+          <div class="contacts" aria-label="Sample My contacts list">
+            <div><span class="face" style="background:#F6D97A">MT</span><p>Mei Tanaka<span>Robotics engineer, Maple Robotics</span></p></div>
+            <div><span class="face" style="background:#BFE0CF">DO</span><p>Daniel Osei<span>Analyst, Grand River Capital</span></p></div>
+          </div>
+        </div>
+        <div class="show">
+          <div class="report" aria-label="Sample networking report">
+            <div class="h"><b>Sample Mixer report</b><span>Ready the next day</span></div>
+            <dl>
+              <div><dt>58</dt><dd>people set up a badge</dd></div>
+              <div><dt>112</dt><dd>connections made</dd></div>
+              <div><dt>3.9</dt><dd>connections per active person</dd></div>
+              <div><dt>62%</dt><dd>made 3 or more connections</dd></div>
+              <div><dt>12</dt><dd>companies with their own summary</dd></div>
+              <div><dt>341</dt><dd>badge taps and scans</dd></div>
+            </dl>
+            <p class="f">Sample numbers, in the format of the real report.</p>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="rule" id="why" aria-labelledby="why-title">
-    <div class="sayer" id="sayer">
-      <div class="say-stage">
-        <h2 class="wrap say" id="why-title">People come to your event to meet each other. Now you can show it worked.</h2>
-      </div>
-    </div>
-    <div class="wrap sec why-wrap">
+  <section class="rule" aria-labelledby="why-title">
+    <div class="wrap sec">
+      <h2 id="why-title">People come to your event to meet each other. Now you can show it worked.</h2>
       <div class="why">
         <div><p class="who">For hosts</p><h3>Proof, not a headcount</h3><p>You already know how many people registered and walked in. NetWorker tells you how many real connections they made, and when the room was busiest.</p></div>
         <div><p class="who">For sponsors</p><h3>Numbers worth the spend</h3><p>Partners pay to be in the room. The report gives them more than attendance: participation, connections per person, a summary for their own company and the moments that mattered.</p></div>
@@ -720,6 +705,37 @@ footer a{color:var(--muted)}
     }, reduce ? 0 : 450);
   });
 
+  // Live screen: count up once, the first time it comes into view.
+  var Q = [6, 9, 11, 13, 10, 14, 16, 21], GOAL = 100, max = Math.max.apply(null, Q);
+  var qb = $('qbars');
+  Q.forEach(function(v){ var d = document.createElement('div'); d.style.height = (v / max * 100) + '%'; qb.appendChild(d); });
+  function setCount(n){
+    $('lcount').textContent = n;
+    $('lgoal').textContent = n + ' / ' + GOAL;
+    $('lfill').style.width = Math.min(100, n / GOAL * 100) + '%';
+    var done = n >= GOAL;
+    $('lleft').textContent = done ? 'Goal reached' : (GOAL - n) + ' to go';
+    $('goal').classList.toggle('done', done);
+  }
+  if (!reduce && 'IntersectionObserver' in window){
+    var bars = qb.children, played = false;
+    setCount(0);
+    for (var b = 0; b < bars.length; b++) bars[b].style.height = '0';
+    var io = new IntersectionObserver(function(entries){
+      if (played || !entries[0].isIntersecting) return; played = true; io.disconnect();
+      var start = null, dur = 2200;
+      for (var b = 0; b < bars.length; b++){ bars[b].style.transition = 'height .5s ease-out ' + (b * 0.2) + 's'; bars[b].style.height = (Q[b] / max * 100) + '%'; }
+      function step(ts){
+        if (start === null) start = ts;
+        var k = Math.min(1, (ts - start) / dur), e = 1 - Math.pow(1 - k, 3);
+        setCount(Math.round(e * GOAL));
+        if (k < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }, { threshold: 0.45 });
+    io.observe($('livegrid'));
+  }
+
   // Price estimate (estimated pilot pricing, per attendee).
   var TIERS = [{ max:100, name:'Small', rate:3 }, { max:500, name:'Medium', rate:2.5 }, { max:1500, name:'Large', rate:2 }, { max:1e9, name:'Very large', rate:1.5 }];
   var eP = $('e-people');
@@ -741,68 +757,6 @@ footer a{color:var(--muted)}
     });
   });
 
-  // Pinned scroll story. The stage stays on screen; each step fades and slides in place as you scroll,
-  // the stage turns dark for the live screen, and the live count climbs with your scroll.
-  // With reduced motion, the steps and the headline stay as plain stacked content.
-  var Q = [6, 9, 11, 13, 10, 14, 16, 21], qmax = Math.max.apply(null, Q), qb = $('qbars');
-  Q.forEach(function(v){ var d = document.createElement('div'); d.style.height = (v / qmax * 100) + '%'; qb.appendChild(d); });
-  function setCount(n){
-    $('lcount').textContent = n;
-    $('lgoal').textContent = n + ' / 100';
-    $('lfill').style.width = Math.min(100, n) + '%';
-    $('lleft').textContent = n >= 100 ? 'Goal reached' : (100 - n) + ' to go';
-    $('goal').classList.toggle('done', n >= 100);
-  }
-  if (!reduce && window.requestAnimationFrame){
-    document.documentElement.classList.add('pinned');
-    var scroller = $('scroller'), stage = $('stage'), scenes = Array.prototype.slice.call(stage.querySelectorAll('.scene'));
-    var N = scenes.length, rail = $('rail'), dots = [], bars = qb.children, lastCount = -1;
-    scenes.forEach(function(sc){ var li = document.createElement('li'); li.textContent = sc.getAttribute('data-label'); rail.appendChild(li); dots.push(li); });
-    var say = $('why-title'), sayer = $('sayer'), words = [];
-    say.innerHTML = say.textContent.split(' ').map(function(w){ return '<span class="w">' + esc(w) + '</span>'; }).join(' ');
-    words = Array.prototype.slice.call(say.querySelectorAll('.w'));
-    function size(){ scroller.style.height = Math.round(stage.offsetHeight + N * window.innerHeight * 0.85) + 'px'; }
-    function clamp(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
-    function ease(x){ return x * x * (3 - 2 * x); }
-    var queued = false;
-    function frame(){
-      queued = false;
-      var r = scroller.getBoundingClientRect(), total = scroller.offsetHeight - stage.offsetHeight;
-      var f = clamp(-r.top / total) * N, active = Math.min(N - 1, Math.floor(f)), dark = false;
-      for (var i = 0; i < N; i++){
-        var t = f - i, e, dir;
-        if (t < -0.22){ e = 0; dir = 1; }
-        else if (t < 0){ e = ease((t + 0.22) / 0.22); dir = 1; }
-        else if (t <= 0.78 || i === N - 1){ e = 1; dir = 0; }
-        else if (t < 1){ e = ease(1 - (t - 0.78) / 0.22); dir = -1; }
-        else { e = 0; dir = -1; }
-        if (i === 0 && t < 0) { e = 1; dir = 0; }
-        var sc = scenes[i], c = sc.children[0], v = sc.children[1], k = 1 - e;
-        sc.style.opacity = e.toFixed(3);
-        sc.style.pointerEvents = e > 0.5 ? '' : 'none';
-        c.style.transform = 'translate3d(0,' + (dir * k * 48).toFixed(1) + 'px,0)';
-        v.style.transform = 'translate3d(0,' + (dir * k * 80).toFixed(1) + 'px,0) scale(' + (dir >= 0 ? 1 - k * 0.08 : 1 + k * 0.05).toFixed(4) + ')';
-        if (sc.classList.contains('dark')){
-          dark = e > 0.5;
-          var n = t < 0 ? 0 : Math.round(ease(clamp(t / 0.62)) * 100);
-          if (n !== lastCount){
-            lastCount = n; setCount(n);
-            for (var b = 0; b < bars.length; b++) bars[b].style.transform = 'scaleY(' + clamp(n / 100 * bars.length - b).toFixed(3) + ')';
-          }
-        }
-      }
-      stage.classList.toggle('is-dark', dark);
-      for (var d = 0; d < dots.length; d++) dots[d].classList.toggle('on', d === active);
-      // Headline fills in word by word.
-      var sr = sayer.getBoundingClientRect(), stot = sayer.offsetHeight - window.innerHeight * 0.9;
-      var lit = Math.round(clamp((64 - sr.top) / stot * 1.2) * words.length);
-      for (var w = 0; w < words.length; w++) words[w].classList.toggle('lit', w < lit);
-    }
-    function ask(){ if (!queued){ queued = true; requestAnimationFrame(frame); } }
-    window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', function(){ size(); ask(); });
-    size(); frame();
-  }
 })();
 </script>
 </body>
