@@ -329,7 +329,17 @@ footer{border-top:1px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:28px;padding-bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
 footer a{color:var(--muted)}
 
-.depth{transform-origin:50% 100%;will-change:transform,opacity;backface-visibility:hidden}
+[data-speed]{will-change:transform}
+.layered{position:relative;overflow:hidden}
+.layered > .wrap,.layered > .live{position:relative;z-index:1}
+.decor{position:absolute;z-index:0;pointer-events:none;display:block}
+.decor.waves{color:var(--line)}
+.decor.waves svg{width:100%;height:auto;display:block}
+.decor.disc{border-radius:50%;background:var(--sticker);display:grid;place-items:center;color:var(--sticker-ink)}
+.decor.disc svg{width:42%;height:42%}
+.decor.flip svg{transform:scaleX(-1)}
+@media (max-width:900px){.decor.disc{display:none}}
+@media (max-width:700px){.decor.waves{opacity:.7}}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -354,7 +364,8 @@ footer a{color:var(--muted)}
 
 <main id="main">
 
-  <section class="hero" aria-labelledby="hero-title">
+  <section class="hero layered" aria-labelledby="hero-title">
+    <span class="decor waves" data-speed="0.4" aria-hidden="true" style="right:-140px;top:-40px;width:620px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
     <div class="wrap">
       <div>
         <h1 id="hero-title"><span>Tap a badge.</span><span>You're both</span><span>connected.</span></h1>
@@ -418,7 +429,10 @@ footer a{color:var(--muted)}
     </div>
   </section>
 
-  <section class="rule" id="night" aria-labelledby="night-title">
+  <section class="rule layered" id="night" aria-labelledby="night-title">
+    <span class="decor waves flip" data-speed="0.35" aria-hidden="true" style="left:-260px;top:420px;width:640px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
+    <span class="decor disc" data-speed="0.5" aria-hidden="true" style="right:-60px;top:1250px;width:180px;height:180px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
+    <span class="decor waves" data-speed="0.3" aria-hidden="true" style="right:-220px;bottom:120px;width:560px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
     <div class="wrap sec" style="padding-bottom:56px">
       <div class="night-head">
         <div>
@@ -586,7 +600,8 @@ footer a{color:var(--muted)}
     </div>
   </section>
 
-  <section class="rule" id="pricing" aria-labelledby="pricing-title">
+  <section class="rule layered" id="pricing" aria-labelledby="pricing-title">
+    <span class="decor disc" data-speed="0.45" aria-hidden="true" style="right:-70px;top:60px;width:230px;height:230px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
     <div class="wrap sec">
       <h2 id="pricing-title">Priced per attendee.</h2>
       <p class="intro">You pay for each person who gets a badge. There are no fees per sponsor, booth or device. These are estimated pilot prices in Canadian dollars and may change.</p>
@@ -758,30 +773,40 @@ footer a{color:var(--muted)}
     });
   });
 
-  // Depth on scroll: each block starts small and tilted back, and comes forward to meet you as you scroll.
-  // Only transform and opacity change, so the layout never moves. Off when the person prefers reduced motion.
+  // Parallax: layers move at different speeds as you scroll. data-speed > 0 drifts behind (slower than the page),
+  // < 0 moves ahead (faster). Only transform changes, so layout never shifts. Off for reduced motion.
   if (!reduce && window.requestAnimationFrame){
-    var deep = Array.prototype.slice.call(document.querySelectorAll(
-      '#video .video > *, .night-head, .moment, .live-top, .live-grid > *, .live-foot, #why-title, .why > div, .trust > *, #pricing-title, #pricing .intro, .price-wrap > *, .founder > *'));
-    deep.forEach(function(el){ el.classList.add('depth'); });
-    var queued = false;
-    function depth(){
+    var SPEEDS = [
+      ['.hero .lanyard', -0.1, 70], ['.hero .phone', 0.06, 70],
+      ['.moment .show', -0.12, 36],
+      ['.live .count', 0.12], ['.live-side', -0.06],
+      ['.why > div:nth-child(1)', 0.03], ['.why > div:nth-child(2)', 0.08], ['.why > div:nth-child(3)', 0.13],
+      ['.trust > div:first-child', 0.1], ['.price-wrap > div:last-child', -0.07], ['.founder blockquote', 0.08]
+    ];
+    SPEEDS.forEach(function(p){ document.querySelectorAll(p[0]).forEach(function(el){ if (!el.hasAttribute('data-speed')){ el.setAttribute('data-speed', p[1]); if (p[2]) el.setAttribute('data-limit', p[2]); } }); });
+    var layers = Array.prototype.slice.call(document.querySelectorAll('[data-speed]')), queued = false, base = [];
+    function measure(){
+      var y = window.scrollY;
+      layers.forEach(function(el, i){ var r = el.getBoundingClientRect(); base[i] = r.top + y - (el._y || 0) + r.height / 2; });
+    }
+    function move(){
       queued = false;
-      var vh = window.innerHeight;
-      for (var i = 0; i < deep.length; i++){
-        var el = deep[i], top = el.getBoundingClientRect().top;
-        var k = Math.max(0, Math.min(1, (vh - top) / (vh * 0.7)));
-        if (el._k === k) continue; el._k = k;
-        var far = Math.pow(1 - k, 3);
-        if (far < 0.002){ el.style.transform = ''; el.style.opacity = ''; continue; }
-        el.style.transform = 'perspective(1100px) translate3d(0,' + (far * 110).toFixed(1) + 'px,' + (-far * 600).toFixed(1) + 'px) rotateX(' + (far * 24).toFixed(2) + 'deg)';
-        el.style.opacity = (1 - far * 0.9).toFixed(3);
+      var mid = window.scrollY + window.innerHeight / 2, scale = window.innerWidth < 700 ? 0.5 : 1, vh = window.innerHeight;
+      for (var i = 0; i < layers.length; i++){
+        var el = layers[i], d = mid - base[i];
+        if (Math.abs(d) > vh * 1.6) continue;
+        var limit = +(el.getAttribute('data-limit') || (el.classList.contains('decor') ? 400 : 90));
+        var y = Math.max(-limit, Math.min(limit, d * parseFloat(el.getAttribute('data-speed')) * scale));
+        y = Math.round(y * 10) / 10;
+        if (el._y === y) continue;
+        el._y = y; el.style.transform = 'translate3d(0,' + y + 'px,0)';
       }
     }
-    function ask(){ if (!queued){ queued = true; requestAnimationFrame(depth); } }
+    function ask(){ if (!queued){ queued = true; requestAnimationFrame(move); } }
     window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    depth();
+    window.addEventListener('resize', function(){ measure(); ask(); });
+    window.addEventListener('load', function(){ measure(); ask(); });
+    measure(); move();
   }
 })();
 </script>
