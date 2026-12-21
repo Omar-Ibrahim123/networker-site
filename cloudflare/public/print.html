@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Badge stickers · NetWorker</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+.page{max-width:900px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cell{background:#fff;color:#121A16;border:1px dashed #C9CFC9;border-radius:12px;padding:10px;display:grid;justify-items:center;gap:4px;text-align:center}
+.cell img{width:110px;height:110px;image-rendering:pixelated}
+.cell .c{font-family:var(--mono);font-size:12px}
+.cell .w{font-size:11px;color:#56625B}
+.links{display:grid;gap:8px}
+.link{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.link .u{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;min-width:0}
+.link .who{font-size:12px;color:var(--muted)}
+.link .btn{min-height:40px;padding:8px 14px;flex:none}
+.lbl{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+@media print{
+  body{background:#fff;padding:0}
+  .noprint{display:none!important}
+  .sheet{grid-template-columns:repeat(4,1fr);gap:6mm}
+  .cell{break-inside:avoid;border-color:#ddd}
+  .cell img{width:28mm;height:28mm}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="noprint section">
+    <a class="muted" href="admin">Back</a>
+    <h1 style="font-size:30px;font-weight:900">Badge stickers</h1>
+    <p class="muted">Each badge has one link. Write it to the NFC sticker with the NFC Tools app, and print the matching QR code as the backup. On a phone, tap Copy next to a link, then paste it into NFC Tools. Blank badges are set up by whoever taps them first.</p>
+    <p class="muted"><b>Don't lock the stickers yet.</b> These links use a temporary prototype address, so you'll rewrite the stickers when NetWorker has its own domain.</p>
+  </div>
+  <div class="noprint section">
+    <span class="lbl">Links for NFC Tools</span>
+    <div class="links" id="links"></div>
+  </div>
+  <div class="section">
+    <span class="lbl noprint">QR codes (print this page)</span>
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <p class="muted noprint" id="status" aria-live="polite"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="/app.js"></script>
+<script>
+(function () {
+  var sheet = document.getElementById('sheet'), links = document.getElementById('links'), status = document.getElementById('status');
+  var EV = location.pathname.split('/')[1];
+  fetch('/api/nw?action=codes&event=' + encodeURIComponent(EV), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) {
+    var codes = data.codes;
+    codes.forEach(function (code) {
+      var sp = (data.samples || {})[code];
+      var url = location.origin + '/s/' + code;
+      var who = sp ? sp.name + ' (sample)' : 'Blank badge';
+      var svg = '';
+      try { var q = qrcode(0, 'M'); q.addData(url); q.make(); svg = '<img alt="QR code for badge ' + code + '" src="' + q.createDataURL(8, 2) + '">'; }
+      catch (e) { svg = '<span class="w">QR library didn\u2019t load</span>'; }
+      var cell = document.createElement('div'); cell.className = 'cell';
+      cell.innerHTML = svg + '<span class="c">' + code + '</span><span class="w">' + NW.esc(who) + '</span>';
+      sheet.appendChild(cell);
+      var row = document.createElement('div'); row.className = 'link';
+      row.innerHTML = '<div style="min-width:0"><div class="u">' + NW.esc(url) + '</div><div class="who">' + NW.esc(who) + '</div></div><button class="btn" type="button">Copy</button>';
+      row.querySelector('button').addEventListener('click', function () {
+        var b = this;
+        try { navigator.clipboard.writeText(url).then(function () { b.textContent = 'Copied'; status.textContent = 'Copied ' + url; setTimeout(function () { b.textContent = 'Copy'; }, 1500); }, function () { status.textContent = 'Copy was blocked. Press and hold the link to copy it.'; }); }
+        catch (e) { status.textContent = 'Copy was blocked. Press and hold the link to copy it.'; }
+      });
+      links.appendChild(row);
+    });
+  });
+})();
+</script>
+</body>
+</html>

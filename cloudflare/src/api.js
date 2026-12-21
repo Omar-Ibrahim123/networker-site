@@ -1,0 +1,458 @@
+// NetWorker API on Cloudflare Workers + D1: pair a badge, connect two badges, keep private notes,
+// plus per-event totals for the live dashboard, the host report and admin tools.
+// Same actions and answers as the Vercel version (prototype/api/nw.js), with events added:
+// every badge code belongs to one event (table codes), and totals are kept per event.
+//
+// Settings (Cloudflare > Workers > networker > Settings > Variables and secrets):
+//   ADMIN_KEY       secret, long random text; unlocks /<event>/admin and /<event>/report. No key = admin off.
+//   DEFAULT_EVENT   event used by the old addresses /live, /admin, /report. Set in wrangler.jsonc.
+//   LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET  turn on "Fill in with LinkedIn" (see li.js).
+import crypto from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import CODES from './codes.json';
+
+const SAMPLES = CODES.samples || {};
+const LIMITS = { name: 60, headline: 80, org: 80, lookingFor: 140, note: 1000 };
+const LINKS = ['linkedin', 'x', 'github', 'website', 'email'];
+const QUARTER = 15 * 60 * 1000;
+const STATS_CACHE_MS = 5000;           // the dashboard's numbers are reused for 5 seconds
+export const cacheMs = (env) => (env.STATS_CACHE_MS != null && env.STATS_CACHE_MS !== '' ? Number(env.STATS_CACHE_MS) : STATS_CACHE_MS);  // tests set 0
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// Event ids become addresses, so they can't clash with the site's own pages.
+export const RESERVED = new Set(['api', 's', 'app', 'me', 'list', 'print', 'live', 'admin', 'report', 'media', 'index', 'style', 'forms', 'event', 'favicon', 'robots']);
+export const eventIdOk = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,59}$/.test(id) && !RESERVED.has(id);
+
+const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const now = () => new Date().toISOString();
+const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+const codeShape = (c) => typeof c === 'string' && /^[A-Z0-9]{6}$/.test(c);
+const firstName = (n) => String(n || '').trim().split(/\s+/)[0].slice(0, 20);
+const pairKey = (a, b) => [a, b].sort().join('-');
+const linkedinOn = (env) => !!(env.LINKEDIN_CLIENT_ID && env.LINKEDIN_CLIENT_SECRET);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---- Reads ----
+async function codeEvent(env, code) {
+  if (!codeShape(code)) return undefined;
+  const r = await env.DB.prepare('SELECT event_id FROM codes WHERE code = ?').bind(code).first();
+  return r ? (r.event_id || null) : undefined;  // undefined = not a badge at all
+}
+const getEvent = (env, id) => (eventIdOk(id) ? env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(id).first() : Promise.resolve(null));
+
+function rowToProfile(r) {
+  let links = {};
+  try { links = JSON.parse(r.links || '{}'); } catch (e) {}
+  return {
+    name: r.name, headline: r.headline || '', org: r.org || '', lookingFor: r.looking_for || '', links, photo: r.photo || '',
+    ownerHash: r.owner_hash, claimedAt: r.claimed_at, consentAt: r.consent_at,
+  };
+}
+async function readProfile(env, code) {
+  const r = await env.DB.prepare('SELECT * FROM profiles WHERE code = ?').bind(code).first();
+  return r ? rowToProfile(r) : null;
+}
+async function profileOf(env, code) {
+  if (SAMPLES[code]) return { sample: true, p: SAMPLES[code] };
+  const p = await readProfile(env, code);
+  return p ? { sample: false, p } : null;
+}
+
+// ---- Totals for the live dashboard and the report ----
+function fillQuarters(rows, from) {
+  const counts = {};
+  rows.forEach((r) => { counts[r.q] = (counts[r.q] || 0) + r.n; });
+  const keys = Object.keys(counts).map(Number);
+  if (!keys.length) return [];
+  const end = Math.max(Math.floor(Date.now() / QUARTER) * QUARTER, Math.max.apply(null, keys));
+  const out = [];
+  for (let q = Math.max(Math.min.apply(null, keys), from == null ? -Infinity : from); q <= end; q += QUARTER) {
+    out.push({ at: new Date(q).toISOString(), n: counts[q] || 0 });
+  }
+  return out;
+}
+
+async function publicStats(env, ev) {
+  const end = Math.floor(Date.now() / QUARTER) * QUARTER;
+  const from = end - 47 * QUARTER;
+  const reads = [env.DB.prepare('SELECT q, n FROM quarters WHERE event_id = ? AND q >= ?').bind(ev.id, from)];
+  if (ev.live_names) reads.push(env.DB.prepare('SELECT a_name, b_name, at FROM recent WHERE event_id = ? ORDER BY id DESC LIMIT 6').bind(ev.id));
+  const res = await env.DB.batch(reads);
+  const body = {
+    event: ev.id, eventName: ev.name, claimed: ev.claimed, connections: ev.connections,
+    perQuarterHour: fillQuarters(res[0].results, from).slice(-48),
+    updatedAt: ev.updated_at || null, endedAt: ev.ended_at || null, liveNames: !!ev.live_names,
+  };
+  if (ev.live_names) body.recent = res[1].results.map((r) => ({ a: r.a_name, b: r.b_name, at: r.at }));
+  return body;
+}
+
+async function report(env, ev) {
+  const res = await env.DB.batch([
+    env.DB.prepare('SELECT a, b, at, q FROM pairs WHERE event_id = ?').bind(ev.id),
+    env.DB.prepare('SELECT at FROM claims WHERE event_id = ?').bind(ev.id),
+  ]);
+  const pairs = res[0].results, claims = res[1].results;
+  const qc = {};
+  pairs.forEach((p) => { qc[p.q] = (qc[p.q] || 0) + 1; });
+  const q = fillQuarters(Object.keys(qc).map((k) => ({ q: Number(k), n: qc[k] })));
+  const deg = {};
+  pairs.forEach((p) => { deg[p.a] = (deg[p.a] || 0) + 1; deg[p.b] = (deg[p.b] || 0) + 1; });
+  const claimed = claims.length, connections = pairs.length, active = Object.keys(deg).length;
+  const atLeast3 = Object.values(deg).filter((n) => n >= 3).length;
+  const busiest = q.reduce((best, x) => (x.n > (best ? best.n : 0) ? x : best), null);
+  const times = pairs.map((p) => p.at).concat(claims.map((c) => c.at)).sort();
+  return {
+    event: ev.id, eventName: ev.name, startedAt: ev.started_at, updatedAt: ev.updated_at, endedAt: ev.ended_at || null,
+    firstActivity: times[0] || null, lastActivity: times[times.length - 1] || null,
+    claimed, connections, activePeople: active,
+    perActive: active ? Math.round((connections * 2 / active) * 10) / 10 : 0,
+    atLeast3, pctAtLeast3: claimed ? Math.round((atLeast3 / claimed) * 100) : 0,
+    busiest, perQuarterHour: q,
+    views: { owner: ev.v_owner, paired: ev.v_paired, public: ev.v_public },
+  };
+}
+
+// Totals must never break a tap, so failures are logged and swallowed.
+async function safe(fn) { try { return await fn(); } catch (e) { console.error('Event totals:', e && e.message); return null; } }
+
+async function countClaim(env, eventId, code) {
+  if (!eventId) return;
+  const t = now();
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO claims (event_id, code, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)').bind(eventId, code, t).run();
+  if (r.meta.changes) await env.DB.prepare('UPDATE events SET claimed = claimed + 1, updated_at = ? WHERE id = ?').bind(t, eventId).run();
+}
+
+// Counts each real pair once per event. After "End event", taps still save contacts but totals stay final.
+async function countPair(env, eventId, me, other, meName, otherName) {
+  if (!eventId) return;
+  const t = now(), q = Math.floor(Date.parse(t) / QUARTER) * QUARTER, k = pairKey(me, other);
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO pairs (event_id, pair, a, b, at, q) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)')
+    .bind(eventId, k, me, other, t, q).run();
+  if (!r.meta.changes) return;
+  const ops = [
+    env.DB.prepare('UPDATE events SET connections = connections + 1, updated_at = ? WHERE id = ?').bind(t, eventId),
+    env.DB.prepare('INSERT INTO quarters (event_id, q, n) VALUES (?, ?, 1) ON CONFLICT (event_id, q) DO UPDATE SET n = n + 1').bind(eventId, q),
+    env.DB.prepare('INSERT INTO recent (event_id, a_name, b_name, ca, cb, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND live_names = 1)')
+      .bind(eventId, firstName(meName), firstName(otherName), me, other, t),
+  ];
+  await env.DB.batch(ops);
+}
+
+// Recount an event's totals from its detail rows (after a badge reset).
+function recount(env, eventId) {
+  return [
+    env.DB.prepare('DELETE FROM quarters WHERE event_id = ?').bind(eventId),
+    env.DB.prepare('INSERT INTO quarters (event_id, q, n) SELECT event_id, q, COUNT(*) FROM pairs WHERE event_id = ? GROUP BY q').bind(eventId),
+    env.DB.prepare('UPDATE events SET claimed = (SELECT COUNT(*) FROM claims WHERE event_id = ?1), connections = (SELECT COUNT(*) FROM pairs WHERE event_id = ?1), updated_at = ?2 WHERE id = ?1').bind(eventId, now()),
+  ];
+}
+
+// ---- Profiles ----
+// Turns "@handle", "handle" or a full URL into a safe https URL for each network.
+function normLink(kind, raw) {
+  let v = clean(raw, 200);
+  if (!v) return '';
+  if (kind === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : '';
+  const bases = {
+    linkedin: 'https://www.linkedin.com/in/', instagram: 'https://www.instagram.com/',
+    x: 'https://x.com/', github: 'https://github.com/',
+  };
+  if (!/^https?:\/\//i.test(v)) {
+    if (kind === 'website') v = 'https://' + v;
+    else if (/^(www\.)?[a-z0-9.-]+\.[a-z]{2,}\//i.test(v)) v = 'https://' + v;
+    else v = bases[kind] + v.replace(/^@/, '').replace(/^\/+/, '');
+  }
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    return u.toString();
+  } catch (e) { return ''; }
+}
+// Photos only from LinkedIn's own image server (filled by "Fill in with LinkedIn").
+function photoOk(u) {
+  if (typeof u !== 'string' || !u) return false;
+  try { const x = new URL(u); return x.protocol === 'https:' && x.hostname === 'media.licdn.com'; } catch (e) { return false; }
+}
+function cleanProfile(p) {
+  p = p || {};
+  const links = {};
+  LINKS.forEach((k) => { const v = normLink(k, (p.links || {})[k]); if (v) links[k] = v; });
+  return {
+    name: clean(p.name, LIMITS.name), headline: clean(p.headline, LIMITS.headline),
+    org: clean(p.org, LIMITS.org), lookingFor: clean(p.lookingFor, LIMITS.lookingFor), links,
+    photo: photoOk(p.photo) ? String(p.photo).slice(0, 600) : '',
+  };
+}
+// withEmail is true only for the owner and for people they're connected with.
+const pub = (code, p, sample, withEmail) => {
+  const links = Object.assign({}, p.links || {});
+  if (!withEmail) delete links.email;
+  return { code, name: p.name, headline: p.headline || '', org: p.org || '', lookingFor: p.lookingFor || '', photo: p.photo || '', links, sample: !!sample };
+};
+
+function timingEq(hexA, hexB) {
+  const a = Buffer.from(String(hexA || ''), 'hex'), b = Buffer.from(String(hexB || ''), 'hex');
+  return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+}
+async function auth(env, me, key) {
+  if (!codeShape(me) || typeof key !== 'string' || key.length < 20) return null;
+  const p = await readProfile(env, me);
+  return p && timingEq(p.ownerHash, sha(key)) ? p : null;
+}
+function adminOk(env, k) {
+  const A = env.ADMIN_KEY;
+  if (!A || A.length < 12 || typeof k !== 'string' || !k) return false;
+  return timingEq(sha(A), sha(k));
+}
+
+// Saves one side of a connection if it isn't there yet.
+async function ensureConn(env, owner, other, how) {
+  const t = now();
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO connections (owner, other, how, saved_at) VALUES (?, ?, ?, ?)').bind(owner, other, how, t).run();
+  if (r.meta.changes) return { conn: { other, how, savedAt: t, note: '' }, created: true };
+  const c = await env.DB.prepare('SELECT * FROM connections WHERE owner = ? AND other = ?').bind(owner, other).first();
+  return { conn: { other, how: c.how, savedAt: c.saved_at, note: c.note || '' }, created: false };
+}
+
+function newCode() {
+  const bytes = crypto.randomBytes(6);
+  let s = '';
+  for (let i = 0; i < 6; i++) s += CODE_CHARS[bytes[i] % CODE_CHARS.length];
+  return s;
+}
+
+const send = (status, body, cache) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': cache || 'no-store' },
+});
+
+let statsCache = {};  // per event, per running copy of the worker
+
+export async function handleApi(request, env, ctx) {
+  try {
+    const url = new URL(request.url);
+    const q = Object.fromEntries(url.searchParams);
+    let b = {};
+    if (request.method === 'POST') { try { const j = await request.json(); if (j && typeof j === 'object') b = j; } catch (e) {} }
+    const action = b.action || q.action;
+
+    if (action === 'badge') {
+      const code = String(q.code || b.code || '').toUpperCase();
+      const ev = await codeEvent(env, code);
+      if (ev === undefined) return send(404, { status: 'unknown' });
+      // View log: counts only (owner / paired phone / not paired). No IPs, no device details, no codes.
+      const v = q.viewer || b.viewer;
+      if (v !== 'none' && ev) {
+        const col = { owner: 'v_owner', paired: 'v_paired' }[v] || 'v_public';
+        ctx.waitUntil(safe(() => env.DB.prepare('UPDATE events SET ' + col + ' = ' + col + ' + 1 WHERE id = ?').bind(ev).run()));
+      }
+      const found = await profileOf(env, code);
+      if (!found) {
+        const e = ev ? await getEvent(env, ev) : null;
+        return send(200, { status: 'unclaimed', code, liveNames: !!(e && e.live_names), linkedin: linkedinOn(env) });
+      }
+      return send(200, { status: 'claimed', profile: pub(code, found.p, found.sample, false) });
+    }
+
+    // Public totals for the live dashboard. Counts only (first names only if the event has them on).
+    // Cached for a few seconds here and at Cloudflare's edge, so many screens polling cost one read.
+    if (action === 'stats') {
+      const id = String(q.event || env.DEFAULT_EVENT || '').toLowerCase();
+      const hit = statsCache[id];
+      if (hit && Date.now() - hit.at < cacheMs(env)) return send(200, hit.body, 'public, max-age=0, s-maxage=5');
+      const ev = await getEvent(env, id);
+      if (!ev) return send(404, { error: 'No event with that name.' });
+      const body = await publicStats(env, ev);
+      statsCache[id] = { at: Date.now(), body };
+      return send(200, body, 'public, max-age=0, s-maxage=5');
+    }
+
+    // Badge codes of one event, for the sticker sheet (the old codes.json).
+    if (action === 'codes') {
+      const ev = await getEvent(env, String(q.event || '').toLowerCase());
+      if (!ev) return send(404, { error: 'No event with that name.' });
+      const rows = (await env.DB.prepare('SELECT code FROM codes WHERE event_id = ? ORDER BY code').bind(ev.id).all()).results;
+      const codes = rows.map((r) => r.code), samples = {};
+      codes.forEach((c) => { if (SAMPLES[c]) samples[c] = SAMPLES[c]; });
+      return send(200, { event: ev.name, eventId: ev.id, codes, samples });
+    }
+
+    if (request.method !== 'POST') return send(405, { error: 'Use POST.' });
+
+    if (action === 'claim') {
+      const code = String(b.code || '').toUpperCase();
+      const ev = await codeEvent(env, code);
+      if (ev === undefined || SAMPLES[code]) return send(400, { error: 'This badge can\u2019t be set up.' });
+      if (!b.consent) return send(400, { error: 'Please tick the box to agree before saving.' });
+      const p = cleanProfile(b.profile);
+      if (!p.name) return send(400, { error: 'Add your name.' });
+      if (!p.links.email) return send(400, { error: 'Add your email. Use the one on your LinkedIn account.' });
+      const key = crypto.randomBytes(24).toString('base64url');
+      const t = now();
+      const r = await env.DB.prepare('INSERT OR IGNORE INTO profiles (code, name, headline, org, looking_for, links, photo, owner_hash, claimed_at, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(code, p.name, p.headline, p.org, p.lookingFor, JSON.stringify(p.links), p.photo, sha(key), t, t).run();
+      if (!r.meta.changes) return send(409, { error: 'Someone already set up this badge.' });
+      await safe(() => countClaim(env, ev, code));
+      return send(200, { ok: true, me: code, key, profile: pub(code, p, false, true) });
+    }
+
+    if (action && action.indexOf('admin-') === 0) return await admin(env, action, b);
+
+    const me = String(b.me || '').toUpperCase();
+    const mine = await auth(env, me, b.key);
+    if (!mine) return send(401, { error: 'This phone isn\u2019t paired with a badge.' });
+
+    if (action === 'connect') {
+      const code = String(b.code || '').toUpperCase();
+      if ((await codeEvent(env, code)) === undefined) return send(404, { status: 'unknown' });
+      if (code === me) return send(200, { status: 'self', profile: pub(me, mine, false, true) });
+      const found = await profileOf(env, code);
+      if (!found) return send(200, { status: 'unclaimed' });
+      const r = await ensureConn(env, me, code, 'you');
+      if (!found.sample) {
+        const r2 = await ensureConn(env, code, me, 'them');
+        // Count each real pair once (samples don't count), in the event of the badge that tapped.
+        if (r.created || r2.created) {
+          const ev = await codeEvent(env, me);
+          await safe(() => countPair(env, ev, me, code, mine.name, found.p.name));
+        }
+      }
+      return send(200, { status: 'connected', isNew: r.created, how: r.conn.how, note: r.conn.note || '', profile: pub(code, found.p, found.sample, true) });
+    }
+
+    if (action === 'note') {
+      const code = String(b.code || '').toUpperCase();
+      const r = await env.DB.prepare('UPDATE connections SET note = ?, note_at = ? WHERE owner = ? AND other = ?').bind(clean(b.note, LIMITS.note), now(), me, code).run();
+      if (!r.meta.changes) return send(404, { error: 'You\u2019re not connected with this badge yet.' });
+      return send(200, { ok: true });
+    }
+
+    if (action === 'list') {
+      const rows = (await env.DB.prepare('SELECT c.other, c.how, c.saved_at, c.note, p.* FROM connections c LEFT JOIN profiles p ON p.code = c.other WHERE c.owner = ? ORDER BY c.saved_at DESC').bind(me).all()).results;
+      const out = [];
+      rows.forEach((r) => {
+        const sample = !!SAMPLES[r.other];
+        const p = sample ? SAMPLES[r.other] : (r.owner_hash ? rowToProfile(r) : null);
+        if (!p) return;
+        out.push(Object.assign(pub(r.other, p, sample, true), { how: r.how, savedAt: r.saved_at, note: r.note || '' }));
+      });
+      return send(200, { contacts: out });
+    }
+
+    if (action === 'me') return send(200, { profile: pub(me, mine, false, true), linkedin: linkedinOn(env) });
+
+    if (action === 'update') {
+      const p = cleanProfile(b.profile);
+      if (!p.name) return send(400, { error: 'Add your name.' });
+      if (!p.links.email) return send(400, { error: 'Add your email. Use the one on your LinkedIn account.' });
+      await env.DB.prepare('UPDATE profiles SET name = ?, headline = ?, org = ?, looking_for = ?, links = ?, photo = ?, updated_at = ? WHERE code = ?')
+        .bind(p.name, p.headline, p.org, p.lookingFor, JSON.stringify(p.links), p.photo, now(), me).run();
+      return send(200, { ok: true, profile: pub(me, p, false, true) });
+    }
+
+    return send(400, { error: 'Unknown action.' });
+  } catch (e) {
+    console.error(e && e.stack || e);
+    return send(500, { error: 'Something went wrong. Try again in a moment.' });
+  }
+}
+
+// ---- Admin (one ADMIN_KEY for every event) ----
+async function admin(env, action, b) {
+  if (!env.ADMIN_KEY) return send(503, { error: 'Admin isn\u2019t set up. Add ADMIN_KEY in Cloudflare, then try again.' });
+  if (!adminOk(env, b.adminKey)) { await sleep(400); return send(401, { error: 'That admin key isn\u2019t right.' }); }
+
+  if (action === 'admin-events') {
+    const rows = (await env.DB.prepare('SELECT e.id, e.name, e.ended_at, e.claimed, e.connections, (SELECT COUNT(*) FROM codes c WHERE c.event_id = e.id) AS badges FROM events e ORDER BY e.created_at DESC').all()).results;
+    return send(200, { ok: true, events: rows.map((r) => ({ id: r.id, name: r.name, endedAt: r.ended_at, claimed: r.claimed, connections: r.connections, badges: r.badges })) });
+  }
+  if (action === 'admin-create-event') {
+    const id = String(b.id || '').trim().toLowerCase();
+    const name = clean(b.name, 80);
+    if (!eventIdOk(id)) return send(400, { error: 'Use 2 to 60 lowercase letters, numbers or dashes for the address, and not a word the site already uses.' });
+    if (!name) return send(400, { error: 'Add the event\u2019s name.' });
+    const t = now();
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO events (id, name, created_at, started_at, updated_at, live_names) VALUES (?, ?, ?, ?, ?, ?)').bind(id, name, t, t, t, b.liveNames ? 1 : 0).run();
+    if (!r.meta.changes) return send(409, { error: 'There\u2019s already an event at that address.' });
+    return send(200, { ok: true, event: id });
+  }
+
+  const ev = await getEvent(env, String(b.event || '').toLowerCase());
+  if (!ev) return send(404, { error: 'No event with that name.' });
+  delete statsCache[ev.id];
+
+  if (action === 'admin-check') return send(200, { ok: true, event: ev.id, eventName: ev.name, liveNames: !!ev.live_names, endedAt: ev.ended_at || null });
+
+  // End event: live screens show final numbers and stop checking; totals stop counting.
+  // Badges keep working for contacts. Reopen undoes it (screens need a reload to resume).
+  if (action === 'admin-end' || action === 'admin-reopen') {
+    const t = now();
+    if (action === 'admin-end') await env.DB.prepare('UPDATE events SET ended_at = ?, updated_at = ? WHERE id = ? AND ended_at IS NULL').bind(t, t, ev.id).run();
+    else await env.DB.prepare('UPDATE events SET ended_at = NULL, updated_at = ? WHERE id = ?').bind(t, ev.id).run();
+    const after = await getEvent(env, ev.id);
+    return send(200, { ok: true, endedAt: after.ended_at || null });
+  }
+  if (action === 'admin-report') return send(200, await report(env, ev));
+
+  if (action === 'admin-live-names') {
+    await env.DB.prepare('UPDATE events SET live_names = ? WHERE id = ?').bind(b.on ? 1 : 0, ev.id).run();
+    return send(200, { ok: true, liveNames: !!b.on });
+  }
+
+  // Deletes the profiles and contacts of this event's badges, and zeroes its totals.
+  if (action === 'admin-reset') {
+    if (b.confirm !== 'RESET') return send(400, { error: 'Type RESET to confirm.' });
+    const t = now();
+    const inEvent = 'SELECT code FROM codes WHERE event_id = ?1';
+    const res = await env.DB.batch([
+      env.DB.prepare('DELETE FROM profiles WHERE code IN (' + inEvent + ')').bind(ev.id),
+      env.DB.prepare('DELETE FROM connections WHERE owner IN (' + inEvent + ') OR other IN (' + inEvent + ')').bind(ev.id),
+      env.DB.prepare('DELETE FROM claims WHERE event_id = ?').bind(ev.id),
+      env.DB.prepare('DELETE FROM pairs WHERE event_id = ?').bind(ev.id),
+      env.DB.prepare('DELETE FROM quarters WHERE event_id = ?').bind(ev.id),
+      env.DB.prepare('DELETE FROM recent WHERE event_id = ?').bind(ev.id),
+      env.DB.prepare('UPDATE events SET claimed = 0, connections = 0, v_owner = 0, v_paired = 0, v_public = 0, ended_at = NULL, started_at = ?, updated_at = ? WHERE id = ?').bind(t, t, ev.id),
+    ]);
+    return send(200, { ok: true, deleted: res[0].meta.changes + res[1].meta.changes });
+  }
+
+  if (action === 'admin-reset-badge') {
+    const code = String(b.code || '').toUpperCase();
+    if ((await codeEvent(env, code)) !== ev.id || SAMPLES[code]) return send(400, { error: 'That isn\u2019t a badge of this event that can be reset.' });
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM profiles WHERE code = ?').bind(code),
+      env.DB.prepare('DELETE FROM connections WHERE owner = ?1 OR other = ?1').bind(code),
+      env.DB.prepare('DELETE FROM claims WHERE event_id = ? AND code = ?').bind(ev.id, code),
+      env.DB.prepare('DELETE FROM pairs WHERE event_id = ?1 AND (a = ?2 OR b = ?2)').bind(ev.id, code),
+      env.DB.prepare('DELETE FROM recent WHERE event_id = ?1 AND (ca = ?2 OR cb = ?2)').bind(ev.id, code),
+    ].concat(recount(env, ev.id)));
+    return send(200, { ok: true });
+  }
+
+  // Make new blank badges for this event (for a new batch of stickers).
+  if (action === 'admin-add-codes') {
+    const n = Math.max(1, Math.min(200, parseInt(b.count, 10) || 0));
+    const made = [];
+    for (let tries = 0; made.length < n && tries < n * 5; tries++) {
+      const c = newCode();
+      const r = await env.DB.prepare('INSERT OR IGNORE INTO codes (code, event_id) VALUES (?, ?)').bind(c, ev.id).run();
+      if (r.meta.changes) made.push(c);
+    }
+    return send(200, { ok: true, codes: made });
+  }
+
+  // Move existing badges into this event, e.g. reuse the stickers already written for the next event.
+  // Their owners keep their profiles and contacts; new taps count toward this event.
+  if (action === 'admin-move-codes') {
+    const codes = (Array.isArray(b.codes) ? b.codes : String(b.codes || '').split(/[\s,]+/))
+      .map((c) => String(c).trim().toUpperCase()).filter(codeShape).slice(0, 500);
+    if (!codes.length) return send(400, { error: 'List the badge codes to move.' });
+    let moved = 0;
+    for (const c of codes) {
+      const r = await env.DB.prepare('UPDATE codes SET event_id = ? WHERE code = ?').bind(ev.id, c).run();
+      moved += r.meta.changes;
+    }
+    return send(200, { ok: true, moved });
+  }
+
+  return send(400, { error: 'Unknown action.' });
+}

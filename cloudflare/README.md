@@ -1,0 +1,39 @@
+# NetWorker on Cloudflare (Workers + D1)
+
+The Cloudflare version of the badge app, meant to run at **net-worker.ca**. The Vercel version in `../prototype` stays live and untouched until this one is proven.
+
+## Addresses
+
+| Address | Page |
+|---|---|
+| `/` | Welcome page (same as the landing page) |
+| `/app` | Badge app home on a paired phone |
+| `/s/<CODE>` | A badge (what NFC tags and QR codes point to) |
+| `/me`, `/list` | Edit my profile, my contacts |
+| `/<event>` | Event page |
+| `/<event>/live` | Live dashboard (`?goal=150&host=Communitech`) |
+| `/<event>/admin`, `/<event>/report`, `/<event>/print` | Host tools, report, sticker sheet |
+| `/live`, `/admin`, `/report`, `/print` | Old addresses, forwarded to the `demo` event |
+
+Every badge code belongs to one event. In `/<event>/admin` you can create events, move existing badges into an event (to reuse stickers already written) and make new blank badges.
+
+## Storage (D1)
+
+Tables are in `migrations/`. Each event keeps running totals in its own row, so a live screen's check reads about 50 rows at most. Free plan: 5 million rows read and 100,000 written per day. Going over makes requests fail until midnight UTC; nothing is lost.
+
+## Run and test locally
+
+```bash
+npm ci
+npm test        # starts the real Worker locally with a throwaway database
+npm run dev     # http://localhost:8787 (add ADMIN_KEY=... to a .dev.vars file for admin)
+```
+
+## Deploy
+
+`.github/workflows/cloudflare.yml` does it, using repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (optional: `ADMIN_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, copied into the Worker on each deploy).
+
+- Push to `main` touching `cloudflare/`: deploys the **preview** Worker `networker-preview` with its own test database.
+- Run the workflow by hand with target `production`: deploys `networker` with the real database.
+
+The first run of each creates its database. Then attach `net-worker.ca` to the `networker` Worker in Cloudflare (Workers > networker > Settings > Domains & Routes > Add > Custom domain), and add `https://net-worker.ca/api/li` (and the preview's `/api/li`) as Authorized redirect URLs in the LinkedIn app.

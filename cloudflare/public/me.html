@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My profile · NetWorker</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <a class="logo" href="/app"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <a class="muted" href="/list">My contacts</a>
+  </div>
+  <a class="btn" href="/app">&larr; Back to home</a>
+  <h1 style="font-size:32px;font-weight:900;font-stretch:110%">My profile</h1>
+  <div id="view"><p class="muted">Loading your profile…</p></div>
+  <div id="unpair"></div>
+  <p class="foot">NetWorker prototype</p>
+</main>
+<script src="/app.js"></script>
+<script>
+(function () {
+  var view = document.getElementById('view'), un = document.getElementById('unpair');
+  var me = NW.me();
+  if (!me) {
+    view.innerHTML = '<div class="callout"><b>Pair this phone first</b><span>Tap your own NetWorker badge and set it up. Then you can edit your profile here.</span></div>';
+    return;
+  }
+  NW.api('me').then(function (r) {
+    if (r.httpStatus === 401) { NW.clearMe(); view.innerHTML = '<div class="callout"><b>This phone isn\u2019t paired anymore</b><span>Tap your own NetWorker badge to pair it again.</span></div>'; return; }
+    view.innerHTML = '<p class="muted">This is what people see when they tap badge ' + NW.esc(me.code) + '.</p>' + NW.form(r.profile, { submit: 'Save changes', linkedin: r.linkedin ? { from: 'me' } : null });
+    NW.linkedinFill();
+    var f = document.getElementById('pform'), err = document.getElementById('f-err'), btn = document.getElementById('f-save');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = NW.readForm();
+      if (!p.name.trim()) { err.textContent = 'Add your name.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.links.email.trim())) { err.textContent = 'Add your email. Use the one on your LinkedIn account.'; return; }
+      err.textContent = ''; btn.disabled = true; btn.textContent = 'Saving…';
+      NW.api('update', { profile: p }).then(function (x) {
+        btn.disabled = false; btn.textContent = 'Save changes';
+        if (x.ok) { err.textContent = ''; btn.textContent = 'Saved'; setTimeout(function () { btn.textContent = 'Save changes'; }, 1500); }
+        else err.textContent = x.error || 'Couldn\u2019t save. Try again.';
+      }).catch(function () { btn.disabled = false; btn.textContent = 'Save changes'; err.textContent = 'Couldn\u2019t reach NetWorker. Try again.'; });
+    });
+    unpairButton();
+  }).catch(function () { view.innerHTML = '<p class="muted">Couldn\u2019t load your profile. Check your connection and reload.</p>'; });
+
+  function unpairButton() {
+    un.innerHTML = '<button class="btn" type="button" id="u1" style="border-color:var(--line);color:var(--muted)">Unpair this phone</button>';
+  }
+  un.addEventListener('click', function (e) {
+    if (e.target.id === 'u1') {
+      un.innerHTML = '<div class="confirm"><b>Unpair this phone from your badge?</b><span class="muted">Your profile and contacts stay saved, but this phone won\u2019t be able to edit them or connect. In this prototype you can\u2019t pair again on your own; ask Omar to reset your badge.</span><div class="row"><button class="btn" type="button" id="u-no">Keep paired</button><button class="btn primary" type="button" id="u-yes">Unpair</button></div></div>';
+    } else if (e.target.id === 'u-no') { unpairButton(); }
+    else if (e.target.id === 'u-yes') { NW.clearMe(); location.href = '/app'; }
+  });
+})();
+</script>
+</body>
+</html>

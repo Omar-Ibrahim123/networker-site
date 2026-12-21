@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NetWorker event</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/forms.css">
+</head>
+<body>
+<main class="page">
+  <div class="top">
+    <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#121A16" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+    <a class="muted" href="/list">My contacts</a>
+  </div>
+  <p class="eyebrow" id="ename">&nbsp;</p>
+  <h1 style="font-size:34px;font-weight:900;font-stretch:110%" id="title">Tap a badge. Connect both ways.</h1>
+  <div id="found" class="section">
+    <p class="muted" id="numbers"></p>
+    <div class="callout">
+      <b>How it works</b>
+      <span>1. Tap your own NetWorker badge with your phone and add your LinkedIn and socials.</span>
+      <span>2. Tap anyone else&rsquo;s badge. You&rsquo;re both added to each other&rsquo;s contacts.</span>
+      <span>3. Add a private note so you remember why to follow up.</span>
+    </div>
+    <a class="btn primary" href="/app">Open NetWorker</a>
+  </div>
+  <div id="missing" class="section" hidden>
+    <p class="muted">There&rsquo;s no event at this address. Check the link, or tap your badge to get started.</p>
+    <a class="btn" href="/">What is NetWorker?</a>
+  </div>
+  <p class="foot">NetWorker</p>
+</main>
+<script>
+(function () {
+  var EV = location.pathname.split('/')[1];
+  var $ = function (id) { return document.getElementById(id); };
+  function fmt(n) { return Number(n || 0).toLocaleString('en-CA'); }
+  fetch('/api/nw?action=stats&event=' + encodeURIComponent(EV), { cache: 'no-store' }).then(function (r) {
+    if (r.status === 404) { $('found').hidden = true; $('missing').hidden = false; $('title').textContent = 'Event not found'; return null; }
+    return r.json();
+  }).then(function (s) {
+    if (!s) return;
+    $('ename').textContent = s.eventName; document.title = s.eventName + ' \u00b7 NetWorker';
+    $('title').textContent = s.endedAt ? 'Thanks for coming!' : 'Welcome to ' + s.eventName;
+    if (s.connections) $('numbers').textContent = fmt(s.claimed) + ' people set up a badge \u00b7 ' + fmt(s.connections) + ' connections ' + (s.endedAt ? 'made' : 'so far');
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
