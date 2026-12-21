@@ -13,13 +13,17 @@ import { handleLinkedIn } from './li.js';
 
 // Pages opened on an old address (workers.dev, www) move to the real domain. A tiny page does it
 // in the browser so this phone's badge pairing comes along after # (localStorage is per address).
+// The pairing only comes along to the badge pages (they load app.js, which takes it and wipes it from the address),
+// so it never sits in the address bar or history of the welcome, event, live or host pages.
+const CARRY = /^\/(s\/[A-Za-z0-9]{1,12}|s|app|list|me)\/?$/;
 function moveTo(origin, url) {
   const target = JSON.stringify(origin + url.pathname + url.search);
+  const carry = CARRY.test(url.pathname);
   const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">' +
     '<title>NetWorker</title><script>(function(){var t=' + target.replace(/</g, '\\u003c') + ',h=location.hash;' +
     // A pairing only ever comes from this browser's own storage, never from the link (a link could carry someone else's).
-    "if(/^#nwpair=/.test(h))h='';try{var m=localStorage.getItem('nw_me_v1');if(m&&!/^#li/.test(h))h='#nwpair='+encodeURIComponent(m);}catch(e){}" +
+    "if(/^#nwpair=/.test(h))h='';" + (carry ? "try{var m=localStorage.getItem('nw_me_v1');if(m&&!/^#li/.test(h))h='#nwpair='+encodeURIComponent(m);}catch(e){}" : '') +
     'location.replace(t+h);})();</script></head><body style="font-family:system-ui,sans-serif;padding:32px">' +
     '<p>NetWorker has moved to <a href="' + origin + '/">' + origin.replace('https://', '') + '</a>.</p></body></html>';
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
@@ -83,8 +87,14 @@ async function route(request, env, ctx, url) {
 
   // The API keeps answering on every address, so pages already open there keep working.
   const canon = env.CANONICAL_ORIGIN;
-  if (canon && url.origin !== canon && !path.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD')) {
+  if (canon && url.origin !== canon && !path.startsWith('/api/')) {
+    // Old addresses never show a page, whatever the method: a form posted from another site
+    // must not get a badge page here (its links would carry this address as the referrer).
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     return moveTo(canon, url);
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD' && !path.startsWith('/api/')) {
+    return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   }
 
   if (path === '/api/nw') {
@@ -93,8 +103,19 @@ async function route(request, env, ctx, url) {
   }
   if (path === '/api/li') return handleLinkedIn(request, env);
 
-  const s = path.match(/^\/s\/([A-Za-z0-9]{1,12})$/);
-  if (s) return asset(env, request, '/s');
+  const s = path.match(/^\/s(?:\/([A-Za-z0-9]{1,12}))?$/);  // /s/<CODE>, or /s?c=<CODE>
+  if (s) {
+    // A tap on an NFC tag, a QR scan or a typed address arrives with Sec-Fetch-Site "none" and connects right away.
+    // Anything a web page started (a link, a redirect, even a link on someone's badge card) says so in this header,
+    // which pages can't fake: then the badge page asks first (?ask=1), so nobody's email is collected by a link.
+    // Browsers that don't send the header (Safari before 16.4) keep connecting on open.
+    const site = request.headers.get('Sec-Fetch-Site');
+    if (site && site !== 'none' && url.searchParams.get('ask') !== '1') {
+      const to = new URL(url); to.searchParams.set('ask', '1');
+      return new Response(null, { status: 302, headers: { Location: to.pathname + to.search, 'Cache-Control': 'no-store' } });
+    }
+    return asset(env, request, '/s');
+  }
 
   // Old single-event addresses go to the default event.
   const old = path.match(/^\/(live|admin|report|print)$/);

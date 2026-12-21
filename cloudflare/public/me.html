@@ -59,7 +59,14 @@
     if (e.target.id === 'u1') {
       un.innerHTML = '<div class="confirm"><b>Unpair this phone from your badge?</b><span class="muted">Your profile and contacts stay saved, but this phone won\u2019t be able to edit them or connect. In this prototype you can\u2019t pair again on your own; ask Omar to reset your badge.</span><div class="row"><button class="btn" type="button" id="u-no">Keep paired</button><button class="btn primary" type="button" id="u-yes">Unpair</button></div></div>';
     } else if (e.target.id === 'u-no') { unpairButton(); }
-    else if (e.target.id === 'u-yes') { NW.clearMe(); location.href = '/app'; }
+    else if (e.target.id === 'u-yes') {
+      // Turn the key off on the server first, so no other copy of it keeps working.
+      e.target.disabled = true; e.target.textContent = 'Unpairing\u2026';
+      NW.api('unpair', {}).then(function (x) {
+        if (x.ok || x.httpStatus === 401) { NW.clearMe(); location.href = '/app'; return; }
+        throw new Error();
+      }).catch(function () { e.target.disabled = false; e.target.textContent = 'Couldn\u2019t reach NetWorker. Try again'; });
+    }
   });
 })();
 </script>

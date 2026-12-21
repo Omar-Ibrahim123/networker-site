@@ -153,7 +153,12 @@ var NW = (function () {
         c.how === 'them' ? 'They tapped your badge' : 'You tapped their badge', c.note, c.savedAt, c.code]);
     });
     return rows.map(function (r) {
-      return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
+      return r.map(function (v) {
+        var t = String(v == null ? '' : v);
+        // A cell starting with = + - @ would run as a spreadsheet formula: keep it plain text.
+        if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      }).join(',');
     }).join('\n');
   }
   return { me: me, setMe: setMe, clearMe: clearMe, esc: esc, badge: badge, api: api, time: time, face: face, card: card, form: form, readForm: readForm, linkedinFill: linkedinFill, csv: csv };

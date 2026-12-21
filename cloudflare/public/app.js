@@ -49,10 +49,10 @@ var NW = (function () {
   function card(p, eventName) {
     var links = p.links || {};
     var li = links.linkedin
-      ? '<a class="btn primary" href="' + esc(links.linkedin) + '" target="_blank" rel="noopener">Open LinkedIn</a>' : '';
+      ? '<a class="btn primary" href="' + esc(links.linkedin) + '" target="_blank" rel="noopener noreferrer">Open LinkedIn</a>' : '';
     var others = LINKS.filter(function (l) { return l.k !== 'linkedin' && links[l.k]; }).map(function (l) {
       if (l.k === 'email') return '<a class="btn small" href="mailto:' + esc(links.email) + '">Email</a>';
-      return '<a class="btn small" href="' + esc(links[l.k]) + '" target="_blank" rel="noopener">' + l.label + '</a>';
+      return '<a class="btn small" href="' + esc(links[l.k]) + '" target="_blank" rel="noopener noreferrer">' + l.label + '</a>';
     }).join('');
     return '<div class="card"><div class="band"></div><div class="body">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="eyebrow">' + esc(eventName || 'NetWorker prototype') + '</span>' + (p.sample ? '<span class="tag">Sample</span>' : '') + '</div>' +
@@ -153,7 +153,12 @@ var NW = (function () {
         c.how === 'them' ? 'They tapped your badge' : 'You tapped their badge', c.note, c.savedAt, c.code]);
     });
     return rows.map(function (r) {
-      return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
+      return r.map(function (v) {
+        var t = String(v == null ? '' : v);
+        // A cell starting with = + - @ (or a tab or return) would run as a spreadsheet formula: keep it plain text.
+        if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      }).join(',');
     }).join('\n');
   }
   // Moving from the old address: the forwarder passes this phone's pairing along after # (never sent to any server).

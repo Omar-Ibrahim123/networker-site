@@ -284,3 +284,95 @@ test('pages and addresses', async () => {
   assert.strictEqual((await fetch(BASE + '/api/nw?action=stats&event=demo')).headers.get('x-content-type-options'), 'nosniff');
   assert.strictEqual((await fetch(other + '/api/nw?action=stats&event=demo')).status, 200);
 });
+
+test('a badge opened from a link asks first; a tap connects', async () => {
+  await fresh();
+  const a = await claim('H28TEJ', 'Ada Lovelace');
+  const g = await claim('F9W2W8', 'Grace Hopper');
+  const open = (p, site) => fetch(BASE + p, { redirect: 'manual', headers: site ? { 'Sec-Fetch-Site': site } : {} });
+  assert.strictEqual((await open('/s/F9W2W8', 'none')).status, 200, 'tap or scan');
+  assert.strictEqual((await open('/s/F9W2W8')).status, 200, 'old browsers without the header');
+  for (const site of ['cross-site', 'same-site', 'same-origin']) {
+    const r = await open('/s/F9W2W8?x=1', site);
+    assert.strictEqual(r.status, 302, site);
+    assert.strictEqual(r.headers.get('location'), '/s/F9W2W8?x=1&ask=1');
+  }
+  assert.strictEqual((await open('/s?c=F9W2W8', 'cross-site')).headers.get('location'), '/s?c=F9W2W8&ask=1');
+  assert.strictEqual((await open('/s/F9W2W8?ask=1', 'cross-site')).status, 200, 'no redirect loop');
+  // Asking saves nothing and gives no email.
+  const ask = (await post({ action: 'connect', me: a.me, key: a.key, code: 'F9W2W8', ask: true })).body;
+  assert.strictEqual(ask.status, 'ask');
+  assert.strictEqual(ask.profile.links.email, undefined);
+  assert.strictEqual((await post({ action: 'list', me: g.me, key: g.key })).body.contacts.length, 0);
+  assert.strictEqual((await connect(a, 'F9W2W8')).body.status, 'connected');
+  assert.strictEqual((await post({ action: 'connect', me: a.me, key: a.key, code: 'F9W2W8', ask: true })).body.status, 'connected', 'people already met open directly');
+});
+
+test('connections sent all at once still stop at the limit', async () => {
+  await fresh();
+  const codes = ['K48C84', 'M3ATU8', 'Q55CX8', 'R5FSB9', 'SR7XGC', 'V6M3UV', 'WXK22J', 'ZE4N38', '3U2ZKE', 'F9W2W8', 'FVBX3D', 'H28TEJ'];
+  const a = await claim('JQAZP5', 'Ada Lovelace');
+  for (const c of codes) await claim(c, 'Person ' + c);
+  const res = await Promise.all(codes.map((c) => connect(a, c)));
+  assert.strictEqual(res.filter((r) => r.status === 200).length, 7);
+  assert.strictEqual(res.filter((r) => r.status === 429).length, 5);
+});
+
+test('unpair turns the key off everywhere', async () => {
+  await fresh();
+  const a = await claim('H28TEJ', 'Ada Lovelace');
+  assert.strictEqual((await post({ action: 'unpair', me: a.me, key: 'x'.repeat(32) })).status, 401);
+  assert.strictEqual((await post({ action: 'unpair', me: a.me, key: a.key })).body.ok, true);
+  assert.strictEqual((await post({ action: 'list', me: a.me, key: a.key })).status, 401);
+  assert.strictEqual((await call('GET', null, { action: 'badge', code: 'H28TEJ' })).body.status, 'claimed', 'profile stays');
+});
+
+test('LinkedIn, X and GitHub buttons only open those sites', async () => {
+  await fresh();
+  const a = await claim('H28TEJ', 'Ada Lovelace');
+  const save = async (links) => (await post({ action: 'update', me: a.me, key: a.key, profile: { name: 'Ada', links: Object.assign({ email: 'a@example.com' }, links) } })).body.profile.links;
+  const bad = await save({ linkedin: 'www.linkedin-login.example/in/ada', x: 'https://evilx.com/ada', github: 'https://github.com.evil.example/ada', website: 'ada.example' });
+  assert.deepStrictEqual(Object.keys(bad).sort(), ['email', 'website']);
+  const good = await save({ linkedin: 'https://ca.linkedin.com/in/ada', x: 'twitter.com/ada', github: '@ada' });
+  assert.deepStrictEqual([good.linkedin, good.x, good.github], ['https://ca.linkedin.com/in/ada', 'https://twitter.com/ada', 'https://github.com/ada']);
+});
+
+test('names stay off the live screen unless both events show them', async () => {
+  await fresh();
+  await admin('admin-create-event', { id: 'names-on', name: 'Names on', liveNames: true });
+  await post({ action: 'admin-move-codes', adminKey: ADMIN_KEY, event: 'names-on', codes: 'K48C84' });
+  const a = await claim('K48C84', 'Ada Lovelace');
+  await claim('M3ATU8', 'Grace Hopper');  // demo event: names off
+  await connect(a, 'M3ATU8');
+  const s = (await stats('names-on')).body;
+  assert.strictEqual(s.connections, 1);
+  assert.deepStrictEqual(s.recent, []);
+});
+
+test('old addresses: no pages for posted forms, pairing only goes to badge pages', async () => {
+  const other = BASE.replace('127.0.0.1', 'localhost');
+  assert.strictEqual((await fetch(other + '/s/BSSENV', { method: 'POST', redirect: 'manual' })).status, 405);
+  assert.strictEqual((await fetch(BASE + '/s/BSSENV', { method: 'POST', redirect: 'manual' })).status, 405);
+  for (const p of ['/app', '/list', '/me', '/s/BSSENV']) assert.match(await (await fetch(other + p)).text(), /localStorage/, p);
+  for (const p of ['/', '/demo', '/demo/live', '/demo/admin']) assert.doesNotMatch(await (await fetch(other + p)).text(), /localStorage/, p);
+});
+
+test('contacts file: cells can\'t run as spreadsheet formulas', async () => {
+  const src = await (await fetch(BASE + '/app.js')).text();
+  const NW = new Function('location', 'document', 'history', 'localStorage', src + ';return NW;')({ hash: '' }, {}, {}, { getItem: () => null });
+  const out = NW.csv([{ name: '=HYPERLINK("https://evil.example")', headline: '+1', org: '-x', lookingFor: '@y', note: 'fine = ok', links: {} }]);
+  assert.ok(out.split('\n')[1].startsWith('"\'=HYPERLINK(""https://evil.example"")","\'+1","\'-x","\'@y"'), out);
+  assert.ok(out.includes('"fine = ok"'));
+});
+
+// Keep last: it uses up this address's lookups for the minute.
+test('trying lots of badge codes gets cut off, for right and wrong codes alike', async () => {
+  let blocked = false;
+  for (let i = 0; i < 30 && !blocked; i++) {
+    const r = await Promise.all(Array.from({ length: 50 }, () => fetch(BASE + '/api/nw?action=badge&code=ZZZZZZ&viewer=none').then((x) => x.status)));
+    blocked = r.includes(429);
+  }
+  assert.ok(blocked);
+  assert.strictEqual((await call('GET', null, { action: 'badge', code: '56Z3CY' })).status, 429, 'a real code gets the same answer');
+  assert.strictEqual((await stats()).status, 200, 'the live dashboard keeps working');
+});
