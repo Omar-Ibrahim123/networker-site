@@ -12,6 +12,8 @@
 (function () {
   var TARGET = 'https://net-worker.ca';
   var path = location.pathname, hash = location.hash;
+  // A pairing only ever comes from this browser's own storage, never from the link (a link could carry someone else's).
+  if (/^#nwpair=/.test(hash)) hash = '';
   try {
     var me = localStorage.getItem('nw_me_v1');
     if (me && !/^#li/.test(hash)) hash = '#nwpair=' + encodeURIComponent(me);
