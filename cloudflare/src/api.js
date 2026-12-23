@@ -483,10 +483,11 @@ async function admin(env, action, b) {
   if (action === 'admin-add-codes') {
     const n = Math.max(1, Math.min(200, parseInt(b.count, 10) || 0));
     const made = [];
-    for (let tries = 0; made.length < n && tries < n * 5; tries++) {
-      const c = newCode();
-      const r = await env.DB.prepare('INSERT OR IGNORE INTO codes (code, event_id) VALUES (?, ?)').bind(c, ev.id).run();
-      if (r.meta.changes) made.push(c);
+    // One batch, because the free plan allows 50 database calls per request and a batch counts as one.
+    for (let tries = 0; made.length < n && tries < 5; tries++) {
+      const codes = Array.from({ length: n - made.length }, newCode);
+      const res = await env.DB.batch(codes.map((c) => env.DB.prepare('INSERT OR IGNORE INTO codes (code, event_id) VALUES (?, ?)').bind(c, ev.id)));
+      res.forEach((r, i) => { if (r.meta.changes) made.push(codes[i]); });
     }
     return send(200, { ok: true, codes: made });
   }
@@ -497,11 +498,8 @@ async function admin(env, action, b) {
     const codes = (Array.isArray(b.codes) ? b.codes : String(b.codes || '').split(/[\s,]+/))
       .map((c) => String(c).trim().toUpperCase()).filter(codeShape).slice(0, 500);
     if (!codes.length) return send(400, { error: 'List the badge codes to move.' });
-    let moved = 0;
-    for (const c of codes) {
-      const r = await env.DB.prepare('UPDATE codes SET event_id = ? WHERE code = ?').bind(ev.id, c).run();
-      moved += r.meta.changes;
-    }
+    const res = await env.DB.batch(codes.map((c) => env.DB.prepare('UPDATE codes SET event_id = ? WHERE code = ?').bind(ev.id, c)));
+    const moved = res.reduce((sum, r) => sum + r.meta.changes, 0);
     return send(200, { ok: true, moved });
   }
 

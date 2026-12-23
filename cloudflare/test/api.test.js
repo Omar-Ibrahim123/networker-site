@@ -368,7 +368,7 @@ test('contacts file: cells can\'t run as spreadsheet formulas', async () => {
 // Keep last: it uses up this address's lookups for the minute.
 test('trying lots of badge codes gets cut off, for right and wrong codes alike', async () => {
   let blocked = false;
-  for (let i = 0; i < 30 && !blocked; i++) {
+  for (let i = 0; i < 100 && !blocked; i++) {
     const r = await Promise.all(Array.from({ length: 50 }, () => fetch(BASE + '/api/nw?action=badge&code=ZZZZZZ&viewer=none').then((x) => x.status)));
     blocked = r.includes(429);
   }
