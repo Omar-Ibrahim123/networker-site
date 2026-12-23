@@ -8,6 +8,7 @@
     "test": "node --test test/api.test.js"
   },
   "devDependencies": {
+    "undici": "8.13.1",
     "wrangler": "^4.176.0"
   }
 }

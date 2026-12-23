@@ -394,7 +394,8 @@ export async function handleApi(request, env, ctx) {
     return send(400, { error: 'Unknown action.' });
   } catch (e) {
     console.error(e && e.stack || e);
-    return send(500, { error: 'Something went wrong. Try again in a moment.' });
+    // The test copy says what went wrong, for load tests. The live site never does.
+    return send(500, Object.assign({ error: 'Something went wrong. Try again in a moment.' }, env.SHOW_ERRORS ? { detail: String(e && e.message).slice(0, 200) } : {}));
   }
 }
 

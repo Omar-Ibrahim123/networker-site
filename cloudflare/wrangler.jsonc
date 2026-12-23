@@ -36,7 +36,7 @@
   "env": {
     "preview": {
       "name": "networker-preview",
-      "vars": { "DEFAULT_EVENT": "demo", "LINKEDIN_CLIENT_ID": "86z31xei73gizp" },
+      "vars": { "DEFAULT_EVENT": "demo", "LINKEDIN_CLIENT_ID": "86z31xei73gizp", "SHOW_ERRORS": "1" },
       "ratelimits": [{ "name": "LOOKUP_LIMIT", "namespace_id": "1002", "simple": { "limit": 3000, "period": 60 } }],
       "d1_databases": [
         {
