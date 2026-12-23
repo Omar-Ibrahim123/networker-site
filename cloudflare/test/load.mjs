@@ -64,9 +64,7 @@ for (let r = FIRST - 1; r < FIRST - 1 + ROUNDS; r++) {
   await Promise.all(ready.map(async (p, i) => {
     const other = ready[r === 0 ? (i ^ 1) : (i + r * 2) % M];
     if (!other || other === p) return;
-    const b = await hit('badge', '/api/nw?action=badge&code=' + other.code + '&viewer=paired');
-    if (b.status !== 200) return;
-    const c = await post('connect', { action: 'connect', me: p.code, key: p.key, code: other.code });
+    const c = await post('connect', { action: 'connect', me: p.code, key: p.key, code: other.code, view: true });
     if (c.status === 200 && c.body.status === 'connected') { made++; want.add([p.code, other.code].sort().join('-')); }
   }));
   show('Round ' + (r + 1) + ': ' + M + ' guests tap at the same moment', t0);

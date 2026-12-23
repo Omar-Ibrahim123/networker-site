@@ -51,12 +51,6 @@ async function readProfile(env, code) {
   const r = await env.DB.prepare('SELECT * FROM profiles WHERE code = ?').bind(code).first();
   return r ? rowToProfile(r) : null;
 }
-async function profileOf(env, code) {
-  if (SAMPLES[code]) return { sample: true, p: SAMPLES[code] };
-  const p = await readProfile(env, code);
-  return p ? { sample: false, p } : null;
-}
-
 // ---- Totals for the live dashboard and the report ----
 function fillQuarters(rows, from) {
   const counts = {};
@@ -112,33 +106,43 @@ async function report(env, ev) {
   };
 }
 
-// Totals must never break a tap, so failures are logged and swallowed.
+// Background counts must never break a tap, so failures are logged and swallowed.
 async function safe(fn) { try { return await fn(); } catch (e) { console.error('Event totals:', e && e.message); return null; } }
 
-async function countClaim(env, eventId, code) {
-  if (!eventId) return;
-  const t = now();
-  const r = await env.DB.prepare('INSERT OR IGNORE INTO claims (event_id, code, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)').bind(eventId, code, t).run();
-  if (r.meta.changes) await env.DB.prepare('UPDATE events SET claimed = claimed + 1, updated_at = ? WHERE id = ?').bind(t, eventId).run();
+// The database does one thing at a time and turns work away ("overloaded") when a whole room taps in the same second.
+// Work that was turned away waits a random moment and tries again, so the burst spreads out over a few seconds.
+const BUSY = /overloaded/i;
+const WAITS = [[300, 1500], [1500, 4000], [4000, 7000]];
+async function patient(fn) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= WAITS.length || !BUSY.test(String(e && e.message))) throw e;
+      await sleep(WAITS[i][0] + Math.random() * (WAITS[i][1] - WAITS[i][0]));
+    }
+  }
 }
+const batch = (env, statements) => patient(() => env.DB.batch(statements));
 
-// Counts each real pair once per event. After "End event", taps still save contacts but totals stay final.
-async function countPair(env, eventId, me, other, meName, otherName) {
-  if (!eventId) return;
-  const t = now(), q = Math.floor(Date.parse(t) / QUARTER) * QUARTER, k = pairKey(me, other);
-  const r = await env.DB.prepare('INSERT OR IGNORE INTO pairs (event_id, pair, a, b, at, q) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)')
-    .bind(eventId, k, me, other, t, q).run();
-  if (!r.meta.changes) return;
-  const ops = [
-    env.DB.prepare('UPDATE events SET connections = connections + 1, updated_at = ? WHERE id = ?').bind(t, eventId),
-    env.DB.prepare('INSERT INTO quarters (event_id, q, n) VALUES (?, ?, 1) ON CONFLICT (event_id, q) DO UPDATE SET n = n + 1').bind(eventId, q),
+const viewCount = (env, eventId, col) => env.DB.prepare('UPDATE events SET ' + col + ' = ' + col + ' + 1 WHERE id = ?').bind(eventId);
+
+// Statements that count one new pair, for the same batch as the connection itself: all of it is saved or none of it.
+// Each step only runs if the one before it changed something (changes() > 0), so a pair counts once per event.
+// After "End event", taps still save contacts but totals stay final.
+function countPair(env, eventId, me, other, meName, otherName, t) {
+  if (!eventId) return [];
+  const q = Math.floor(Date.parse(t) / QUARTER) * QUARTER;
+  return [
+    env.DB.prepare('INSERT OR IGNORE INTO pairs (event_id, pair, a, b, at, q) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)' +
+      ' AND EXISTS (SELECT 1 FROM connections WHERE owner = ?3 AND other = ?4)').bind(eventId, pairKey(me, other), me, other, t, q),
+    env.DB.prepare('UPDATE events SET connections = connections + 1, updated_at = ? WHERE id = ? AND changes() > 0').bind(t, eventId),
+    env.DB.prepare('INSERT INTO quarters (event_id, q, n) SELECT ?, ?, 1 WHERE changes() > 0 ON CONFLICT (event_id, q) DO UPDATE SET n = n + 1').bind(eventId, q),
     // First names go on the live screen only if both badges belong to events that show names
     // (so both people saw that line when they set up their badge).
-    env.DB.prepare('INSERT INTO recent (event_id, a_name, b_name, ca, cb, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM events WHERE id = ?1 AND live_names = 1)' +
+    env.DB.prepare('INSERT INTO recent (event_id, a_name, b_name, ca, cb, at) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() > 0 AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND live_names = 1)' +
       ' AND EXISTS (SELECT 1 FROM codes c JOIN events e ON e.id = c.event_id WHERE c.code = ?5 AND e.live_names = 1)')
       .bind(eventId, firstName(meName), firstName(otherName), me, other, t),
   ];
-  await env.DB.batch(ops);
 }
 
 // Recount an event's totals from its detail rows (after a badge reset).
@@ -215,30 +219,61 @@ function adminOk(env, k) {
   return timingEq(sha(A), sha(k));
 }
 
-// Saves one side of a connection if it isn't there yet.
-async function ensureConn(env, owner, other, how) {
-  const t = now();
-  const r = await env.DB.prepare('INSERT OR IGNORE INTO connections (owner, other, how, saved_at) VALUES (?, ?, ?, ?)').bind(owner, other, how, t).run();
-  if (r.meta.changes) return { conn: { other, how, savedAt: t, note: '' }, created: true };
-  const c = await env.DB.prepare('SELECT * FROM connections WHERE owner = ? AND other = ?').bind(owner, other).first();
-  return { conn: { other, how: c.how, savedAt: c.saved_at, note: c.note || '' }, created: false };
-}
-
 // A phone can start at most NEW_CONN_MAX new connections in NEW_CONN_WINDOW (real networking is far slower),
 // so a stolen list of badge codes can't be used to collect everyone's email in one go.
 // The count and the insert are one statement, so many taps sent at the same moment can't all slip under the limit.
 const NEW_CONN_MAX = 30, NEW_CONN_WINDOW = 10 * 60 * 1000;
-async function connectLimited(env, me, other) {
-  const since = new Date(Date.now() - NEW_CONN_WINDOW).toISOString();
+function connectLimited(env, me, other, t) {
+  const since = new Date(Date.parse(t) - NEW_CONN_WINDOW).toISOString();
   const max = env.NEW_CONN_MAX != null && env.NEW_CONN_MAX !== '' ? Number(env.NEW_CONN_MAX) : NEW_CONN_MAX;  // tests lower it
-  const t = now();
-  const r = await env.DB.prepare("INSERT OR IGNORE INTO connections (owner, other, how, saved_at) SELECT ?1, ?2, 'you', ?3 WHERE (SELECT COUNT(*) FROM connections WHERE owner = ?1 AND how = 'you' AND saved_at > ?4) < ?5")
-    .bind(me, other, t, since, max).run();
-  if (r.meta.changes) return { conn: { other, how: 'you', savedAt: t, note: '' }, created: true };
-  const c = await env.DB.prepare('SELECT * FROM connections WHERE owner = ? AND other = ?').bind(me, other).first();
-  if (!c) return null;  // over the limit
-  return { conn: { other, how: c.how, savedAt: c.saved_at, note: c.note || '' }, created: false };
+  return env.DB.prepare("INSERT OR IGNORE INTO connections (owner, other, how, saved_at) SELECT ?1, ?2, 'you', ?3 WHERE (SELECT COUNT(*) FROM connections WHERE owner = ?1 AND how = 'you' AND saved_at > ?4) < ?5")
+    .bind(me, other, t, since, max);
 }
+const connRow = (env, owner, other) => env.DB.prepare('SELECT * FROM connections WHERE owner = ? AND other = ?').bind(owner, other);
+
+// One tap by a paired phone. One read and one write trip to the database, so a room full of taps stays light.
+async function connect(env, ctx, b, me) {
+  const code = String(b.code || '').toUpperCase();
+  const shaped = codeShape(code);
+  const key = b.key;
+  if (!codeShape(me) || typeof key !== 'string' || key.length < 20) return unpaired();
+  const profile = (c) => env.DB.prepare('SELECT * FROM profiles WHERE code = ?').bind(c);
+  const event = (c) => env.DB.prepare('SELECT event_id FROM codes WHERE code = ?').bind(c);
+  const other = shaped ? code : '';
+  const [mineR, myEvR, evR, otherR, connR, backR] = (await batch(env, [profile(me), event(me), event(other), profile(other), connRow(env, me, other), connRow(env, other, me)])).map((r) => r.results[0]);
+  if (!mineR || !timingEq(mineR.owner_hash, sha(key))) return unpaired();
+  const mine = rowToProfile(mineR);
+  if (!evR) return send(404, { status: 'unknown' });
+
+  // The badge page counts its view here, so a tap is one request. Counts only, as in "badge".
+  const views = b.view && evR.event_id ? [viewCount(env, evR.event_id, code === me ? 'v_owner' : 'v_paired')] : [];
+  const seen = () => { if (views.length) ctx.waitUntil(safe(() => batch(env, views))); };
+
+  if (code === me) { seen(); return send(200, { status: 'self', profile: pub(me, mine, false, true) }); }
+  const sample = !!SAMPLES[code];
+  const p = sample ? SAMPLES[code] : (otherR ? rowToProfile(otherR) : null);
+  if (!p) { seen(); return send(200, { status: 'unclaimed' }); }
+  // Opened from a link, not a tap: show people already met, otherwise let the visitor decide first.
+  if (b.ask && !connR) { seen(); return send(200, { status: 'ask', profile: pub(code, p, sample, false) }); }
+
+  let conn = connR, isNew = false;
+  if (!connR || (!sample && !backR)) {
+    const t = now();
+    const ops = [connectLimited(env, me, code, t)];
+    if (!sample) {
+      ops.push(env.DB.prepare("INSERT OR IGNORE INTO connections (owner, other, how, saved_at) SELECT ?1, ?2, 'them', ?3 WHERE EXISTS (SELECT 1 FROM connections WHERE owner = ?2 AND other = ?1)").bind(code, me, t));
+      // Count each real pair once (samples don't count), in the event of the badge that tapped.
+      ops.push(...countPair(env, myEvR && myEvR.event_id, me, code, mine.name, p.name, t));
+    }
+    const res = await batch(env, ops.concat(views));
+    if (res[0].meta.changes) { isNew = true; conn = { how: 'you', note: '' }; }
+    // Not saved now and not there before: this phone's other tap got there first, or it's over the limit.
+    else if (!conn) conn = await patient(() => connRow(env, me, code).first());
+    if (!conn) return send(429, { error: 'You\u2019ve connected with a lot of badges in the last few minutes. Wait a little, then tap again.' });
+  } else seen();
+  return send(200, { status: 'connected', isNew, how: conn.how, note: conn.note || '', profile: pub(code, p, sample, true) });
+}
+const unpaired = () => send(401, { error: 'This phone isn\u2019t paired with a badge.' });
 
 // Badge lookups, setups and connects are limited per internet address, checked before the answer is looked up,
 // so nobody can find badges by trying codes. The limit (wrangler.jsonc) is high enough for a whole venue on one Wi-Fi.
@@ -277,20 +312,17 @@ export async function handleApi(request, env, ctx) {
 
     if (action === 'badge') {
       const code = String(q.code || b.code || '').toUpperCase();
-      const ev = await codeEvent(env, code);
-      if (ev === undefined) return send(404, { status: 'unknown' });
+      const r = codeShape(code) ? await patient(() => env.DB.prepare('SELECT c.event_id, e.live_names, p.* FROM codes c LEFT JOIN events e ON e.id = c.event_id LEFT JOIN profiles p ON p.code = c.code WHERE c.code = ?').bind(code).first()) : null;
+      if (!r) return send(404, { status: 'unknown' });
       // View log: counts only (owner / paired phone / not paired). No IPs, no device details, no codes.
       const v = q.viewer || b.viewer;
-      if (v !== 'none' && ev) {
+      if (v !== 'none' && r.event_id) {
         const col = { owner: 'v_owner', paired: 'v_paired' }[v] || 'v_public';
-        ctx.waitUntil(safe(() => env.DB.prepare('UPDATE events SET ' + col + ' = ' + col + ' + 1 WHERE id = ?').bind(ev).run()));
+        ctx.waitUntil(safe(() => batch(env, [viewCount(env, r.event_id, col)])));
       }
-      const found = await profileOf(env, code);
-      if (!found) {
-        const e = ev ? await getEvent(env, ev) : null;
-        return send(200, { status: 'unclaimed', code, liveNames: !!(e && e.live_names), linkedin: linkedinOn(env) });
-      }
-      return send(200, { status: 'claimed', profile: pub(code, found.p, found.sample, false) });
+      if (SAMPLES[code]) return send(200, { status: 'claimed', profile: pub(code, SAMPLES[code], true, false) });
+      if (!r.owner_hash) return send(200, { status: 'unclaimed', code, liveNames: !!r.live_names, linkedin: linkedinOn(env) });
+      return send(200, { status: 'claimed', profile: pub(code, rowToProfile(r), false, false) });
     }
 
     // Public totals for the live dashboard. Counts only (first names only if the event has them on).
@@ -310,7 +342,7 @@ export async function handleApi(request, env, ctx) {
 
     if (action === 'claim') {
       const code = String(b.code || '').toUpperCase();
-      const ev = await codeEvent(env, code);
+      const ev = await patient(() => codeEvent(env, code));
       if (ev === undefined || SAMPLES[code]) return send(400, { error: 'This badge can\u2019t be set up.' });
       if (!b.consent) return send(400, { error: 'Please tick the box to agree before saving.' });
       const p = cleanProfile(b.profile);
@@ -318,41 +350,23 @@ export async function handleApi(request, env, ctx) {
       if (!p.links.email) return send(400, { error: 'Add your email. Use the one on your LinkedIn account.' });
       const key = crypto.randomBytes(24).toString('base64url');
       const t = now();
-      const r = await env.DB.prepare('INSERT OR IGNORE INTO profiles (code, name, headline, org, looking_for, links, photo, owner_hash, claimed_at, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(code, p.name, p.headline, p.org, p.lookingFor, JSON.stringify(p.links), p.photo, sha(key), t, t).run();
+      const ops = [env.DB.prepare('INSERT OR IGNORE INTO profiles (code, name, headline, org, looking_for, links, photo, owner_hash, claimed_at, consent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(code, p.name, p.headline, p.org, p.lookingFor, JSON.stringify(p.links), p.photo, sha(key), t, t)];
+      if (ev) {  // saved and counted together
+        ops.push(env.DB.prepare('INSERT OR IGNORE INTO claims (event_id, code, at) SELECT ?1, ?2, ?3 WHERE changes() > 0 AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND ended_at IS NULL)').bind(ev, code, t));
+        ops.push(env.DB.prepare('UPDATE events SET claimed = claimed + 1, updated_at = ? WHERE id = ? AND changes() > 0').bind(t, ev));
+      }
+      const r = (await batch(env, ops))[0];
       if (!r.meta.changes) return send(409, { error: 'Someone already set up this badge.' });
-      await safe(() => countClaim(env, ev, code));
       return send(200, { ok: true, me: code, key, profile: pub(code, p, false, true) });
     }
 
     if (action && action.indexOf('admin-') === 0) return await admin(env, action, b);
 
     const me = String(b.me || '').toUpperCase();
+    if (action === 'connect') return await connect(env, ctx, b, me);
     const mine = await auth(env, me, b.key);
-    if (!mine) return send(401, { error: 'This phone isn\u2019t paired with a badge.' });
-
-    if (action === 'connect') {
-      const code = String(b.code || '').toUpperCase();
-      if ((await codeEvent(env, code)) === undefined) return send(404, { status: 'unknown' });
-      if (code === me) return send(200, { status: 'self', profile: pub(me, mine, false, true) });
-      const found = await profileOf(env, code);
-      if (!found) return send(200, { status: 'unclaimed' });
-      // Opened from a link, not a tap: show people already met, otherwise let the visitor decide first.
-      if (b.ask && !(await env.DB.prepare('SELECT 1 AS x FROM connections WHERE owner = ? AND other = ?').bind(me, code).first())) {
-        return send(200, { status: 'ask', profile: pub(code, found.p, found.sample, false) });
-      }
-      const r = await connectLimited(env, me, code);
-      if (!r) return send(429, { error: 'You\u2019ve connected with a lot of badges in the last few minutes. Wait a little, then tap again.' });
-      if (!found.sample) {
-        const r2 = await ensureConn(env, code, me, 'them');
-        // Count each real pair once (samples don't count), in the event of the badge that tapped.
-        if (r.created || r2.created) {
-          const ev = await codeEvent(env, me);
-          await safe(() => countPair(env, ev, me, code, mine.name, found.p.name));
-        }
-      }
-      return send(200, { status: 'connected', isNew: r.created, how: r.conn.how, note: r.conn.note || '', profile: pub(code, found.p, found.sample, true) });
-    }
+    if (!mine) return unpaired();
 
     if (action === 'note') {
       const code = String(b.code || '').toUpperCase();
@@ -394,6 +408,7 @@ export async function handleApi(request, env, ctx) {
     return send(400, { error: 'Unknown action.' });
   } catch (e) {
     console.error(e && e.stack || e);
+    if (BUSY.test(String(e && e.message))) return send(503, Object.assign({ error: 'Lots of people are tapping right now. Wait a few seconds, then try again.' }, env.SHOW_ERRORS ? { detail: String(e.message).slice(0, 200) } : {}));
     // The test copy says what went wrong, for load tests. The live site never does.
     return send(500, Object.assign({ error: 'Something went wrong. Try again in a moment.' }, env.SHOW_ERRORS ? { detail: String(e && e.message).slice(0, 200) } : {}));
   }
