@@ -35,12 +35,16 @@
   function msg(title, body) {
     view.innerHTML = '<div class="card"><div class="band"></div><div class="body"><h1 style="font-size:28px">' + title + '</h1>' + body + '</div></div>';
   }
-  function fail() { msg('Couldn\u2019t load this badge', '<p class="muted">Check your connection and reload the page.</p>'); }
+  function fail(r) {
+    // Too many at once: say so, instead of blaming the phone's connection.
+    if (r && r.httpStatus === 429) return msg('One moment', '<p class="muted">' + NW.esc(r.error) + '</p>');
+    msg('Couldn\u2019t load this badge', '<p class="muted">Check your connection and reload the page.</p>');
+  }
 
   NW.badge(code, me ? (me.code === code ? 'owner' : 'paired') : 'public').then(function (b) {
     if (b.status === 'unknown') return msg('Badge not recognized', '<p class="muted">This link doesn\u2019t match a NetWorker badge. Check the sticker, or scan its QR code instead.</p>');
     if (b.status === 'unclaimed') return me ? notSetUp() : setup(b.liveNames, b.linkedin);
-    if (b.status !== 'claimed') return fail();
+    if (b.status !== 'claimed') return fail(b);
     if (me && me.code === code) return self(b.profile);
     if (me) return connect(ask);
     publicView(b.profile);
@@ -111,7 +115,7 @@
       if (r.status === 'unclaimed') return notSetUp();
       if (r.status === 'ask') return askFirst(r.profile);
       if (r.status === 'self') return self(r.profile);
-      if (r.status !== 'connected') return fail();
+      if (r.status !== 'connected') return fail(r);
       var p = r.profile;
       var banner = p.sample
         ? 'Saved to your contacts. Sample profiles don\u2019t get your details back.'

@@ -29,6 +29,10 @@ npm test        # starts the real Worker locally with a throwaway database
 npm run dev     # http://localhost:8787 (add ADMIN_KEY=... to a .dev.vars file for admin)
 ```
 
+## Load test (test copy only)
+
+Run the "Load test badges" workflow with `seed`, then `node test/load.mjs --base https://networker-preview.<account>.workers.dev --guests 500 --rounds 3`, then the workflow again with `clean`. The free plan's daily limits are shared with the live site, and that run uses about 25,000 of the 100,000 rows. Measured use: about 6 rows written per badge setup and 11 per new connection.
+
 ## Deploy
 
 `.github/workflows/cloudflare.yml` does it, using repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (optional: `ADMIN_KEY`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, copied into the Worker on each deploy).
