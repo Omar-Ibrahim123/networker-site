@@ -367,10 +367,10 @@ test('contacts file: cells can\'t run as spreadsheet formulas', async () => {
 
 test('taps at the same moment count once, and the badge page counts its view in the same request', async () => {
   await fresh();
-  const a = await claim('BSSENV', 'Ada Lovelace'), b = await claim('C2ZHGK', 'Grace Hopper');
+  const a = await claim('JQAZP5', 'Ada Lovelace'), b = await claim('M3ATU8', 'Grace Hopper');
   const before = (await admin('admin-report')).body.views.paired;
   const tap = (who, code) => post({ action: 'connect', me: who.me, key: who.key, code, view: true });
-  const r = await Promise.all([tap(a, 'C2ZHGK'), tap(b, 'BSSENV'), tap(a, 'C2ZHGK'), tap(b, 'BSSENV')]);
+  const r = await Promise.all([tap(a, 'M3ATU8'), tap(b, 'JQAZP5'), tap(a, 'M3ATU8'), tap(b, 'JQAZP5')]);
   r.forEach((x) => assert.strictEqual(x.body.status, 'connected', JSON.stringify(x.body)));
   assert.strictEqual(r.filter((x) => x.body.isNew).length, 1);
   const s = (await stats()).body;
@@ -380,7 +380,7 @@ test('taps at the same moment count once, and the badge page counts its view in 
   await new Promise((ok) => setTimeout(ok, 300));
   assert.strictEqual((await admin('admin-report')).body.views.paired - before, 4);
   assert.strictEqual((await tap(a, 'ZZZZZZ')).status, 404);
-  assert.strictEqual((await tap(a, 'F9W2W8')).body.status, 'unclaimed');
+  assert.strictEqual((await tap(a, 'Q55CX8')).body.status, 'unclaimed');
 });
 
 // Keep last: it uses up this address's lookups for the minute.
