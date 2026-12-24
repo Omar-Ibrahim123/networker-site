@@ -92,7 +92,7 @@ var NW = (function () {
         var hint = l.k === 'linkedin' ? 'In the LinkedIn app, open your profile, tap \u22ef, then Share profile and Copy link. Paste it here. Your username works too.' : '';
         return field('f-' + l.k, l.label, links[l.k] ? links[l.k].replace(/^https?:\/\/(www\.)?/, '') : '', l.ph, 'text', false, hint);
       }).join('') +
-      (opts.consent ? '<label class="check"><input type="checkbox" id="f-consent" required><span>Anyone who taps my badge sees what I enter here. When someone with a paired badge taps mine, we\u2019re added to each other\u2019s contacts. Only people I connect with see my email. Notes stay private. ' + (opts.liveNames ? 'When I connect with someone, our first names may appear on the event\u2019s live screen. ' : '') + 'This is a test prototype, and Omar can delete my profile any time I ask.</span></label>' : '') +
+      (opts.consent ? '<label class="check"><input type="checkbox" id="f-consent" required><span>Anyone who taps my badge sees what I enter here. When someone with a paired badge taps mine, we\u2019re added to each other\u2019s contacts. Only people I connect with see my email. Notes stay private. The event host sees totals, such as connections per company, but never who I met. ' + (opts.liveNames ? 'When I connect with someone, our first names may appear on the event\u2019s live screen. ' : '') + 'This is a test prototype, and Omar can delete my profile any time I ask.</span></label>' : '') +
       '<p class="err" id="f-err" role="alert"></p>' +
       '<button class="btn primary" type="submit" id="f-save">' + esc(opts.submit || 'Save') + '</button>' +
     '</form>';

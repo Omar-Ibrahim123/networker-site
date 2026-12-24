@@ -10,6 +10,7 @@
 import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import CODES from './codes.json';
+import { companyTotals } from './companies.js';
 
 const SAMPLES = CODES.samples || {};
 const LIMITS = { name: 60, headline: 80, org: 80, lookingFor: 140, note: 1000 };
@@ -83,7 +84,9 @@ async function publicStats(env, ev) {
 async function report(env, ev) {
   const res = await env.DB.batch([
     env.DB.prepare('SELECT a, b, at, q FROM pairs WHERE event_id = ?').bind(ev.id),
-    env.DB.prepare('SELECT at FROM claims WHERE event_id = ?').bind(ev.id),
+    env.DB.prepare('SELECT code, at FROM claims WHERE event_id = ?').bind(ev.id),
+    // Everyone who set up a badge here or connected here (a badge set up at an earlier event can be reused).
+    env.DB.prepare('SELECT code, org, claimed_at FROM profiles WHERE code IN (SELECT code FROM claims WHERE event_id = ?1 UNION SELECT a FROM pairs WHERE event_id = ?1 UNION SELECT b FROM pairs WHERE event_id = ?1)').bind(ev.id),
   ]);
   const pairs = res[0].results, claims = res[1].results;
   const qc = {};
@@ -94,6 +97,12 @@ async function report(env, ev) {
   const claimed = claims.length, connections = pairs.length, active = Object.keys(deg).length;
   const atLeast3 = Object.values(deg).filter((n) => n >= 3).length;
   const busiest = q.reduce((best, x) => (x.n > (best ? best.n : 0) ? x : best), null);
+  // A badge that was reset and set up again by someone else after this event doesn't bring that person's company here.
+  const seen = {};
+  const see = (code, at) => { if (!(seen[code] >= at)) seen[code] = at; };
+  claims.forEach((c) => see(c.code, c.at));
+  pairs.forEach((p) => { see(p.a, p.at); see(p.b, p.at); });
+  const people = res[2].results.map((p) => ({ code: p.code, org: Date.parse(p.claimed_at) > Date.parse(seen[p.code]) + 60000 ? '' : p.org }));
   const times = pairs.map((p) => p.at).concat(claims.map((c) => c.at)).sort();
   return {
     event: ev.id, eventName: ev.name, startedAt: ev.started_at, updatedAt: ev.updated_at, endedAt: ev.ended_at || null,
@@ -103,6 +112,8 @@ async function report(env, ev) {
     atLeast3, pctAtLeast3: claimed ? Math.round((atLeast3 / claimed) * 100) : 0,
     busiest, perQuarterHour: q,
     views: { owner: ev.v_owner, paired: ev.v_paired, public: ev.v_public },
+    companies: companyTotals(people, pairs, ev.sponsors, ev.company_names),
+    sponsors: ev.sponsors, companyNames: ev.company_names,
   };
 }
 
@@ -459,6 +470,13 @@ async function admin(env, action, b) {
     return send(200, { ok: true, endedAt: after.ended_at || null });
   }
   if (action === 'admin-report') return send(200, await report(env, ev));
+
+  // Which companies are sponsors, and different spellings of the same company, for the report's company table.
+  if (action === 'admin-companies') {
+    const text = (s) => String(s == null ? '' : s).split(/\r?\n/).map((l) => clean(l, 400)).filter(Boolean).slice(0, 100).join('\n');
+    await env.DB.prepare('UPDATE events SET sponsors = ?, company_names = ? WHERE id = ?').bind(text(b.sponsors), text(b.companyNames), ev.id).run();
+    return send(200, await report(env, await getEvent(env, ev.id)));
+  }
 
   if (action === 'admin-live-names') {
     await env.DB.prepare('UPDATE events SET live_names = ? WHERE id = ?').bind(b.on ? 1 : 0, ev.id).run();

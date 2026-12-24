@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply networker --local && wrangler dev",
-    "test": "node --test test/api.test.js"
+    "test": "node --test test/companies.test.js test/api.test.js"
   },
   "devDependencies": {
     "undici": "8.13.1",
