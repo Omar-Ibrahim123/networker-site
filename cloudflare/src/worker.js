@@ -3,6 +3,7 @@
 //   /app                      badge app home (paired phone: My contacts, My badge)
 //   /s/<CODE>                 a badge (what NFC tags and QR codes point to)
 //   /me, /list                edit my profile, my contacts
+//   /sample-report             made-up report linked from the welcome page
 //   /<event>                  event page
 //   /<event>/live             live dashboard for the room screen
 //   /<event>/admin, /report, /print   host tools

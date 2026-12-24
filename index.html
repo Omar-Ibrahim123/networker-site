@@ -243,6 +243,12 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 .stick .done{min-height:1.6em;margin-top:40px;font-weight:600;font-size:18px}
 @media (max-width:700px){.yours{gap:14px;margin-top:44px}.dot{width:46px;height:46px;margin:-23px 0 0 -23px}.dot svg{width:20px;height:20px}.own{font-size:11px}.own .r{font-size:11px;margin-top:5px}.own.hello{border-radius:10px}.own.conf{border-radius:9px}}
 
+.steps{list-style:none;counter-reset:s;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
+.steps li{counter-increment:s;position:relative;padding-left:64px;min-height:48px;color:var(--muted);line-height:1.4}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--stock);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-stretch:115%;font-size:21px}
+.steps b{display:block;font-family:var(--display);font-weight:850;font-stretch:112%;font-size:21px;line-height:1.15;color:var(--ink);margin-bottom:3px}
+@media (max-width:860px){.steps{grid-template-columns:1fr}}
+
 /* Film */
 .film{background:var(--screen)}
 .film video{display:block;width:100%;max-height:100svh;aspect-ratio:16/9;background:var(--screen)}
@@ -300,7 +306,7 @@ footer a{color:var(--muted)}
     <div class="wrap">
       <div>
         <h1 id="hero-title"><span>Track every</span><span>connection.</span><span>Prove it</span><span>worked.</span></h1>
-        <p class="lede">Show sponsors how much networking happened at your event, small or large. Works with the badges you already use.</p>
+        <p class="lede">A tap sticker goes on each badge you already use. Guests tap it with their phones to connect, and you get the numbers to show sponsors. For events small to large.</p>
         <div class="ctas">
           <a class="btn solid" href="#contact">Book a demo</a>
           <a class="btn" href="#video"><span class="play" aria-hidden="true"></span>Watch the film</a>
@@ -366,6 +372,7 @@ footer a{color:var(--muted)}
     <div class="words">
       <h2 id="report-title">Then hand sponsors the proof.</h2>
       <p class="say">After your event you get a report like this one, plus a summary for each company in the room. Totals only, never who met whom.</p>
+      <a class="btn solid" style="margin-top:28px" href="/sample-report">See a sample report</a>
     </div>
   </section>
 
@@ -380,6 +387,11 @@ footer a{color:var(--muted)}
       <button class="own corp" type="button" aria-label="Put a sticker on the plastic company badge"><span class="in"><span class="n">Mei Tanaka</span><span class="r">Robotics engineer</span></span></button>
     </div>
     <p class="done" id="stuck" role="status" aria-live="polite"></p>
+    <ol class="steps" aria-label="What you do">
+      <li><b>We send the stickers.</b>Set up and tested.</li>
+      <li><b>You stick them on.</b>One per badge.</li>
+      <li><b>You get the numbers.</b>Live, then in a report.</li>
+    </ol>
   </section>
 
   <section class="film" id="video" aria-label="The NetWorker film">

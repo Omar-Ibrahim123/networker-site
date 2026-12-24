@@ -19,7 +19,7 @@ const STATS_CACHE_MS = 5000;           // the dashboard's numbers are reused for
 export const cacheMs = (env) => (env.STATS_CACHE_MS != null && env.STATS_CACHE_MS !== '' ? Number(env.STATS_CACHE_MS) : STATS_CACHE_MS);  // tests set 0
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // Event ids become addresses, so they can't clash with the site's own pages.
-export const RESERVED = new Set(['api', 's', 'app', 'me', 'list', 'print', 'live', 'admin', 'report', 'media', 'index', 'style', 'forms', 'event', 'favicon', 'robots', 'vendor']);
+export const RESERVED = new Set(['api', 's', 'app', 'me', 'list', 'print', 'live', 'admin', 'report', 'media', 'index', 'style', 'forms', 'event', 'favicon', 'robots', 'vendor', 'sample-report']);
 export const eventIdOk = (id) => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{1,59}$/.test(id) && !RESERVED.has(id);
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
