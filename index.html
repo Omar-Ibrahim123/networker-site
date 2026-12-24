@@ -148,6 +148,36 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 }
 
 /* Section heads */
+/* Hero badge on a swinging lanyard (added by script; without it the badge above stays still). */
+.hero{overflow:hidden;overflow:clip}
+.swings{z-index:1}
+.swings .strap,.swings .clip{visibility:hidden}
+.swings .lanyard{z-index:4}
+.swings .badge{transform:none;transform-origin:0 0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.swings .badge.held{cursor:grabbing}
+.swings .badge.held .tapbtn{cursor:grabbing}
+.swings.tapped .badge{animation:none}
+.swings .tapcue{transition:opacity .2s}
+.swings .held .tapcue,.swings .flipped .tapcue{opacity:0}
+.ropes,.hook{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.ropes{z-index:3;clip-path:inset(0 -200vw -200vh -200vw)}
+.hook{z-index:5}
+.ropes svg,.hook svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ropes path{fill:none;stroke-linejoin:round}
+.ropes .r{stroke:var(--ink);stroke-width:16}
+.ropes .w{stroke:#2B3A32;stroke-width:9}
+.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(100deg,rgba(20,32,26,.26),rgba(20,32,26,.04) 55%,rgba(255,255,255,0))}
+.backside{position:absolute;inset:0;border-radius:inherit;background:var(--sticker);color:var(--sticker-ink);display:none;place-content:center;justify-items:center;gap:10px;transform:scaleX(-1)}
+.backside svg{width:64px;height:64px}
+.backside b{font-family:var(--display);font-weight:850;font-stretch:118%;font-size:22px}
+.flipped .backside{display:grid}
+@media (max-width:980px){
+  .swings{border-top:1px solid var(--line)}
+  .swings .strap{height:128px}
+  .ropes .r{stroke-width:13}
+  .ropes .w{stroke-width:7}
+}
+
 .sec{padding-top:96px;padding-bottom:96px}
 .sec h2{font-weight:900;font-stretch:118%;font-size:clamp(34px,4.6vw,60px);letter-spacing:-.025em}
 .sec .intro{font-size:19px;color:var(--muted);max-width:36em;margin-top:18px}
@@ -691,7 +721,7 @@ footer a{color:var(--muted)}
       '</div></div>' +
       '<a class="note" href="#contact">Want NetWorker at your event? Book a 15-minute demo.<small>Tap to get in touch.</small></a>';
   }
-  tap.addEventListener('click', function(){
+  function connect(){
     if (busy) return; busy = true;
     $('cue').hidden = true;
     demo.classList.remove('tapped'); void demo.offsetWidth; demo.classList.add('tapped');
@@ -703,7 +733,223 @@ footer a{color:var(--muted)}
         : 'Already connected. Every tap after the first just opens the profile again.';
       busy = false;
     }, reduce ? 0 : 450);
-  });
+  }
+
+  // Hero badge on a real lanyard: grab it, swing it, let it drop. A small 3D particle simulation
+  // moves the ordinary badge element, so the text and the sticker button keep working as usual.
+  // People with reduced motion, and slow or old devices, keep the still badge.
+  var nudge = (function(){
+    var still = reduce || !window.PointerEvent || !window.ResizeObserver || !window.IntersectionObserver ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+    if (still) return function(){};
+    status.textContent = 'Tap the yellow sticker to connect with our founder. Or grab the badge and swing it into the phone.';
+
+    var badge = demo.querySelector('.badge'), holder = demo.querySelector('.lanyard'), phone = demo.querySelector('.phone'), hero = document.querySelector('.hero');
+    var NS = 'http://www.w3.org/2000/svg';
+    function layer(cls, html){ var d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<svg xmlns="' + NS + '">' + html + '</svg>'; demo.appendChild(d); return d; }
+    var straps = layer('ropes', '<path class="r"/><path class="w"/><path class="r"/><path class="w"/>');
+    var hook = layer('hook', '<g><rect x="-5" y="6" width="10" height="25" rx="5" fill="#8C968F"/><rect x="-17" y="-9" width="34" height="19" rx="5" fill="#A9B2AC"/><rect x="-17" y="-9" width="34" height="5" rx="2.5" fill="#BCC4BF"/></g>');
+    var back = document.createElement('span'); back.className = 'backside'; back.setAttribute('aria-hidden', 'true');
+    back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg><b>NetWorker</b>';
+    var sheen = document.createElement('span'); sheen.className = 'sheen'; sheen.setAttribute('aria-hidden', 'true');
+    badge.appendChild(sheen); badge.appendChild(back);
+    demo.classList.add('swings');
+    var paths = straps.querySelectorAll('path'), hookG = hook.querySelector('g');
+
+    var DT = 1 / 240, G = 2600, P = 1100, SLOT = 14, LINK = 27, N = 9, VMAX = 2200;
+    var m = null;                      // measured layout, in .demo coordinates
+    var J, A, B, C, body, chains, L;   // J: strap joint. A, B: top corners. C: bottom middle.
+    var held = null, raf = 0, last = 0, acc = 0, calm = 0, visible = true, touching = false, armed = false, frames = 0, slow = 0;
+
+    function pt(x, y, w){ return { x:x, y:y, z:0, px:x, py:y, pz:0, w:w }; }
+    function each(f){ body.forEach(f); chains.forEach(function(c){ c.forEach(f); }); }
+
+    function measure(){
+      var bx = holder.offsetLeft + badge.offsetLeft, by = holder.offsetTop + badge.offsetTop, w = badge.offsetWidth, h = badge.offsetHeight;
+      var wide = window.matchMedia('(min-width:981px)').matches;
+      var top = wide ? hero.getBoundingClientRect().top - demo.getBoundingClientRect().top : 0;
+      var n = { bx:bx, by:by, w:w, h:h, top:top, cx:bx + w / 2, cy:by + h / 2, half:Math.min(74, w * .27),
+        px:phone.offsetLeft, py:phone.offsetTop, pw:phone.offsetWidth, ph:phone.offsetHeight,
+        sx:tap.offsetLeft + tap.offsetWidth / 2, sy:tap.offsetTop + tap.offsetHeight / 2 };
+      var fresh = !m || Math.abs(n.w - m.w) > .5 || Math.abs(n.h - m.h) > .5, dx = m ? n.cx - m.cx : 0, dy = m ? n.cy - m.cy : 0, moved = !m || dx || dy || n.top !== m.top;
+      m = n;
+      straps.style.top = top + 'px';
+      var jy = by + SLOT - LINK;
+      L = 2 * Math.hypot(m.half, jy - top);
+      if (fresh){
+        J = pt(m.cx, jy, 2); A = pt(bx, by, 1); B = pt(bx + w, by, 1); C = pt(m.cx, by + h, .5);
+        body = [J, A, B, C];
+        chains = [-1, 1].map(function(s){ var a = []; for (var i = 0; i <= N; i++) a.push(pt(m.cx + s * m.half * (1 - i / N), top - 4 + (jy - top + 4) * i / N, 1)); return a; });
+        held = null; badge.classList.remove('held');
+      } else if (moved) each(function(p){ p.x += dx; p.px += dx; p.y += dy; p.py += dy; });
+      if (fresh || moved) { draw(); wake(); }
+    }
+
+    // Keep two particles a set distance apart.
+    function link(a, b, d){
+      var x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (l - d) / l / (a.w + b.w);
+      a.x += x * k * a.w; a.y += y * k * a.w; a.z += z * k * a.w;
+      b.x -= x * k * b.w; b.y -= y * k * b.w; b.z -= z * k * b.w;
+    }
+    // Joint to the slot at the top middle of the badge.
+    function linkSlot(){
+      var t = SLOT / m.h, ka = (1 - t) / 2, x = (A.x + B.x) * ka + C.x * t - J.x, y = (A.y + B.y) * ka + C.y * t - J.y, z = (A.z + B.z) * ka + C.z * t - J.z;
+      var l = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (l - LINK) / l / (J.w + 2 * ka * ka * A.w + t * t * C.w);
+      J.x += x * k * J.w; J.y += y * k * J.w; J.z += z * k * J.w;
+      [[A, ka], [B, ka], [C, t]].forEach(function(q){ var p = q[0], s = k * q[1] * p.w; p.x -= x * s; p.y -= y * s; p.z -= z * s; });
+    }
+    // One strap runs around the neck, so the two sides share its length. It gives a little when pulled hard.
+    function strap(){
+      var ax = m.cx - m.half, bx = m.cx + m.half, y = J.y - m.top;
+      var d1 = Math.sqrt((J.x - ax) * (J.x - ax) + y * y + J.z * J.z) || 1e-6, d2 = Math.sqrt((J.x - bx) * (J.x - bx) + y * y + J.z * J.z) || 1e-6, over = d1 + d2 - L;
+      if (over <= 0) return;
+      var gx = (J.x - ax) / d1 + (J.x - bx) / d2, gy = y / d1 + y / d2, gz = J.z / d1 + J.z / d2, g2 = gx * gx + gy * gy + gz * gz;
+      var give = held ? L * .22 : 0, k = (over > give ? over - give + give * .05 : over * (held ? .05 : .12)) / Math.max(g2, .4);
+      J.x -= gx * k; J.y -= gy * k; J.z -= gz * k;
+    }
+    function basis(){
+      var x = B.x - A.x, y = B.y - A.y, z = B.z - A.z, l = Math.sqrt(x * x + y * y + z * z) || 1;
+      var ux = [x / l, y / l, z / l], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, mz = (A.z + B.z) / 2;
+      x = C.x - mx; y = C.y - my; z = C.z - mz; l = Math.sqrt(x * x + y * y + z * z) || 1;
+      var uy = [x / l, y / l, z / l];
+      return { u:ux, v:uy, n:[ux[1] * uy[2] - ux[2] * uy[1], ux[2] * uy[0] - ux[0] * uy[2], ux[0] * uy[1] - ux[1] * uy[0]] };
+    }
+
+    function step(){
+      var drag = held ? .985 : .9945, i, c, e, p;
+      function move(q, d, g){
+        var vx = (q.x - q.px) * d, vy = (q.y - q.py) * d, vz = (q.z - q.pz) * (d - .004), v = Math.sqrt(vx * vx + vy * vy + vz * vz), cap = VMAX * DT;
+        if (v > cap){ vx *= cap / v; vy *= cap / v; vz *= cap / v; }
+        q.px = q.x; q.py = q.y; q.pz = q.z; q.x += vx; q.y += vy + g; q.z += vz;
+      }
+      var sway = (C.x - C.px) / DT;
+      for (i = 0; i < 4; i++) move(body[i], drag, G * DT * DT);
+
+      // The strap untwists the badge back to face you; fast sideways swings turn it a little.
+      var b = basis(), yaw = Math.atan2(-b.u[2], b.n[2] >= 0 ? Math.abs(b.u[0]) : -Math.abs(b.u[0]));
+      var tw = -Math.sin(yaw / 2) * 95 * DT * DT * m.w * .28 + (held ? 0 : sway * .16 * DT * DT);
+      var spin = ((A.z - A.pz) - (B.z - B.pz)) * .5 * .012;
+      A.x += b.n[0] * tw; A.y += b.n[1] * tw; A.z += b.n[2] * tw - spin;
+      B.x -= b.n[0] * tw; B.y -= b.n[1] * tw; B.z -= b.n[2] * tw - spin;
+
+      var side = Math.hypot(m.w / 2, m.h);
+      for (e = 0; e < 7; e++){
+        if (held){
+          var h = held, kx = (h.tx - (A.x * h.a + B.x * h.b + C.x * h.c)) * .09, ky = (h.ty - (A.y * h.a + B.y * h.b + C.y * h.c)) * .09, kz = (h.tz - (A.z * h.a + B.z * h.b + C.z * h.c)) * .03;
+          var s = h.a * h.a * A.w + h.b * h.b * B.w + h.c * h.c * C.w;
+          [[A, h.a], [B, h.b], [C, h.c]].forEach(function(q){ var f = q[1] * q[0].w / s; q[0].x += kx * f; q[0].y += ky * f; q[0].z += kz * f; });
+        }
+        strap(); linkSlot(); link(A, B, m.w); link(A, C, side); link(B, C, side);
+      }
+
+      // The two visible sides of the strap follow the joint and go slack when the badge is lifted.
+      var d1 = Math.hypot(J.x - m.cx + m.half, J.y - m.top, J.z), d2 = Math.hypot(J.x - m.cx - m.half, J.y - m.top, J.z), len = Math.max(L, d1 + d2);
+      for (c = 0; c < 2; c++){
+        var ch = chains[c], seg = len * (c ? d2 : d1) / (d1 + d2) / N;
+        for (i = 1; i < N; i++) move(ch[i], .96, G * DT * DT);
+        for (e = 0; e < 5; e++){
+          p = ch[0]; p.x = m.cx + (c ? 1 : -1) * m.half; p.y = m.top - 4; p.z = 0; p.w = 0;
+          p = ch[N]; p.x = J.x; p.y = J.y; p.z = J.z; p.w = 0;
+          for (i = 0; i < N; i++) link(ch[i], ch[i + 1], seg);
+        }
+      }
+    }
+
+    function flat(p){ var f = P / (P - Math.min(p.z, P * .6)); return [m.cx + (p.x - m.cx) * f, m.cy + (p.y - m.cy) * f]; }
+    function slot(){ var t = SLOT / m.h, k = (1 - t) / 2; return { x:(A.x + B.x) * k + C.x * t, y:(A.y + B.y) * k + C.y * t, z:(A.z + B.z) * k + C.z * t }; }
+    function corner(b){ return [(A.x + B.x) / 2 - b.u[0] * m.w / 2, (A.y + B.y) / 2 - b.u[1] * m.w / 2, (A.z + B.z) / 2 - b.u[2] * m.w / 2]; }
+    function at(u, v){ var b = basis(), o = corner(b); return flat({ x:o[0] + b.u[0] * u + b.v[0] * v, y:o[1] + b.u[1] * u + b.v[1] * v, z:o[2] + b.u[2] * u + b.v[2] * v }); }
+    function r(n){ return Math.round(n * 1e4) / 1e4; }
+
+    function draw(resting){
+      var b = basis(), o = corner(b), j = flat(J), s = flat(slot()), ang = Math.atan2(s[1] - j[1], s[0] - j[0]) - Math.PI / 2, nx = Math.cos(ang), ny = Math.sin(ang);
+      badge.style.transform = resting
+        ? 'translate(' + Math.round(o[0] - m.bx) + 'px,' + Math.round(o[1] - m.by) + 'px)'   // sharp text at rest
+        : 'translate(' + r(m.cx - m.bx) + 'px,' + r(m.cy - m.by) + 'px) perspective(' + P + 'px) matrix3d(' +
+          [b.u[0], b.u[1], b.u[2], 0, b.v[0], b.v[1], b.v[2], 0, b.n[0], b.n[1], b.n[2], 0, o[0] - m.cx, o[1] - m.cy, o[2], 1].map(r).join(',') + ')';
+      badge.classList.toggle('flipped', b.n[2] < 0);
+      sheen.style.opacity = r(Math.min(1, Math.abs(b.n[0]) * 1.5));
+      sheen.style.transform = b.n[0] < 0 ? 'scaleX(-1)' : 'none';
+      hookG.setAttribute('transform', 'translate(' + r(j[0]) + ' ' + r(j[1]) + ') rotate(' + r(ang * 180 / Math.PI) + ')');
+      for (var c = 0; c < 2; c++){
+        var q = chains[c].map(function(p, i){ var f = flat(p), k = (c ? 1 : -1) * 8 * i / N; return [f[0] + nx * k, f[1] + ny * k - m.top]; });
+        var d = 'M' + r(q[0][0]) + ' ' + r(q[0][1]);
+        for (var i = 1; i < N; i++) d += 'Q' + r(q[i][0]) + ' ' + r(q[i][1]) + ' ' + r((q[i][0] + q[i + 1][0]) / 2) + ' ' + r((q[i][1] + q[i + 1][1]) / 2);
+        d += 'L' + r(q[N][0]) + ' ' + r(q[N][1]);
+        paths[c * 2].setAttribute('d', d); paths[c * 2 + 1].setAttribute('d', d);
+      }
+    }
+
+    // The sticker reaching the phone counts as a tap, whether the badge is held or thrown. Once per grab.
+    function reach(){
+      if (!armed && !touching) return;
+      var s = at(m.sx, m.sy), c = at(m.w / 2, m.h / 2);
+      function inside(p, pad){ return p[0] > m.px + pad && p[0] < m.px + m.pw - pad && p[1] > m.py && p[1] < m.py + m.ph; }
+      var now = inside(s, -14) || inside(c, 6);
+      if (now && !touching && armed){ armed = false; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} connect(); }
+      touching = now;
+    }
+
+    function frame(ts){
+      raf = 0;
+      if (!m || !visible) return;
+      var dt = last ? (ts - last) / 1000 : 1 / 60; last = ts;
+      if (dt < .25){ frames++; slow += dt; if (frames === 45){ if (slow / frames > .05) return stop(); frames = slow = 0; } }
+      acc = Math.min(acc + dt, .05);
+      while (acc >= DT){ step(); acc -= DT; }
+      reach(); draw();
+      var v = 0; body.forEach(function(p){ v = Math.max(v, Math.abs(p.x - p.px), Math.abs(p.y - p.py), Math.abs(p.z - p.pz)); });
+      calm = !held && v / DT < 7 && basis().n[2] > .999 ? calm + dt : 0;
+      if (calm > .4){ last = 0; badge.style.willChange = ''; draw(true); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    function wake(){ calm = 0; if (!raf && visible && m){ last = 0; badge.style.willChange = 'transform'; raf = requestAnimationFrame(frame); } }
+    // Too slow here: go back to the still badge for good.
+    function stop(){ held = null; m = null; ro.disconnect(); io2.disconnect(); demo.classList.remove('swings'); badge.classList.remove('held', 'flipped'); badge.style.transform = badge.style.willChange = ''; [straps, hook, back, sheen].forEach(function(n){ n.remove(); }); }
+
+    function local(e){ var q = demo.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }
+    function aim(p){ var f = (P - held.tz) / P; held.tx = m.cx + (p[0] - m.cx) * f; held.ty = m.cy + (p[1] - m.cy) * f; }
+    var dragged = false;
+    badge.addEventListener('pointerdown', function(e){
+      dragged = false;
+      if (!m || held || !e.isPrimary || e.button) return;
+      // Where on the tilted badge did they grab? Intersect the pointer ray with the badge.
+      var p = local(e), b = basis(), o = corner(b), X = p[0] - m.cx, Y = p[1] - m.cy;
+      var a1 = b.u[0] * P + X * b.u[2], b1 = b.v[0] * P + X * b.v[2], c1 = X * P - (o[0] - m.cx) * P - X * o[2];
+      var a2 = b.u[1] * P + Y * b.u[2], b2 = b.v[1] * P + Y * b.v[2], c2 = Y * P - (o[1] - m.cy) * P - Y * o[2], det = a1 * b2 - a2 * b1;
+      if (Math.abs(det) < 1e4) return;
+      var u = Math.max(0, Math.min(1, (c1 * b2 - c2 * b1) / det / m.w)), v = Math.max(0, Math.min(1, (a1 * c2 - a2 * c1) / det / m.h)), k = (1 - v) / 2;
+      held = { id:e.pointerId, a:k - (u - .5), b:k + (u - .5), c:v, tz:0, sx:e.clientX, sy:e.clientY, on:false };
+      held.tx = A.x * held.a + B.x * held.b + C.x * held.c; held.ty = A.y * held.a + B.y * held.b + C.y * held.c;
+      wake();
+    });
+    badge.addEventListener('pointermove', function(e){
+      if (!held || e.pointerId !== held.id) return;
+      if (!held.on){
+        if (Math.hypot(e.clientX - held.sx, e.clientY - held.sy) < 6) return;
+        held.on = dragged = armed = true; held.tz = 45; badge.classList.add('held');
+        try { badge.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      aim(local(e)); wake();
+    });
+    function drop(e){ if (held && e.pointerId === held.id){ held = null; badge.classList.remove('held'); wake(); } }
+    window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
+    badge.addEventListener('lostpointercapture', function(e){ if (e.target === badge) drop(e); });
+    badge.addEventListener('dragstart', function(e){ e.preventDefault(); });
+    // Letting go over the sticker after a drag isn't a tap.
+    badge.addEventListener('click', function(e){ if (dragged && e.detail){ e.preventDefault(); e.stopPropagation(); } dragged = false; }, true);
+
+    function push(vx, vz){ C.px -= vx * DT; C.pz -= vz * DT; A.pz += vz * .5 * DT; wake(); }
+    var ro = new ResizeObserver(function(){ if (demo.classList.contains('swings')) measure(); });
+    var io2 = new IntersectionObserver(function(en){ visible = en[en.length - 1].isIntersecting; if (visible) wake(); });
+    measure();
+    ro.observe(demo); ro.observe(badge); ro.observe(hero); io2.observe(demo);
+    // If it's on screen when the page opens, it arrives still swinging.
+    if (demo.getBoundingClientRect().top < window.innerHeight * .7) push(-330, 120);
+    return function(){ if (m) push(-300, -260); };
+  })();
+
+  tap.addEventListener('click', function(){ if (!busy) nudge(); connect(); });
 
   // Live screen: count up once, the first time it comes into view.
   var Q = [6, 9, 11, 13, 10, 14, 16, 21], GOAL = 100, max = Math.max.apply(null, Q);
