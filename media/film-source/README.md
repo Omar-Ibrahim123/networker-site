@@ -1,6 +1,6 @@
 # How the film was made
 
-`networker-film.mp4` is drawn frame by frame with three.js in Chrome and scored with a synthesised soundtrack. No stock footage, music or AI-generated images.
+`networker-data-film.mp4` is drawn frame by frame with three.js in Chrome and scored with a synthesised soundtrack. No stock footage, music or AI-generated images.
 
 - `capture.py`, `rects.py`: screenshots of the real app pages (`cloudflare/public`) with sample data, for the phones, live screen and report.
 - `font.py`: turns Archivo into 3D letters.

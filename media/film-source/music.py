@@ -110,13 +110,13 @@ for t in(14,15,16):
     put('drm',clap(),t+.5,.9,rev=.2)
     for i in range(4):put('drm',hat(.02),t+.125+i*.25,.35)
     for o,m in((0,0),(.375,0),(.625,12)):n=int(.2*SR);put('mus',np.tanh(flt(saw(hz(ch(t)[0]+m),.2),900)*1.6)*adsr(n,.003,.08,.7,.03),t+o,.5)
-put('fx',whoosh(.6,1500,9000,.3),15.28,.9,pan=0)
-for i in range(16):put('fx',tick(),15.3+rs.rand()*.5,.6,pan=rs.rand()*2-1)
-put('fx',bell(80,1.2,3),16.12,.25,rev=.5)
-# --- 17-20 the note
+for k,b in enumerate((14,15,16)):
+    for i in range(9):put('fx',tick(1.2),b+i*.047,.6,pan=-.4,rev=.05);put('fx',pluck(75+k*2+i*1.5,.12,26,1),b+i*.047,.16,pan=-.3)
+    put('fx',bell(84+[0,3,7][k],1.3,3),b+.42,.34,rev=.5,dly=.2);put('fx',clunk(),b+.42,.5,rev=.2)
+for t in(6.5,6.75,7,7.25,7.5):put('fx',whoosh(.16,1500,8000,.7),t-.1,.5,pan=.4);put('fx',tick(2),t,1.0,pan=.3,rev=.2);put('fx',pluck(80+[0,3,7,5,12][int((t-6.5)*4)],.4,8),t,.2,pan=.3,rev=.4)
 pad(17,20,1.3,950);put('fx',whoosh(.7,300,4000,.4),16.9,.5,rev=.3)
-for i in range(27):put('fx',tick(.9+.3*rs.rand()),17.5+i*1.6875/27,.55,pan=.25+.1*rs.randn(),rev=.08)
-put('fx',bell(87,1.6,2.4),19.2,.32,rev=.6,dly=.4)
+for i,m in enumerate([68,72,75,77,80,84,87,82]):put('fx',pluck(m,.6,6,2.2),17.29+i*.1875,.36,pan=-.6+i*.17,rev=.3,dly=.2);put('fx',tick(1.2),17.29+i*.1875,.6,pan=-.6+i*.17)
+put('fx',bell(87,2,2),19.02,.5,rev=.6,dly=.4);put('fx',boom(1,50),19,.45,rev=.2)
 for i,m in enumerate([72,75,80,84,82,79]):put('mus',bell(m,1.4,2.6),17.25+i*.375,.15,rev=.6,dly=.4)
 for t in(17,18,19):put('drm',kick(.7),t,.6);kicks.append(t)
 put('fx',riser(1.5,250,10000),18.48,1.05);[put('drm',clap(),19+i*.125,.12+.06*i)for i in range(7)]
@@ -139,8 +139,9 @@ chords(27,28,.9,7000,6000);[(put('drm',kick(),t,.9),kicks.append(t))for t in(27,
 # --- 28-32 the report
 put('fx',whoosh(.5,400,6000,.4),27.8,.5);drums(28,32,full=False);bass(28,32,.8,650);pad(28,32,.9,1500);arp(30,32,.8)
 for i in range(32):put('drm',hat(.018),28+i*.125,.2+.12*(i%2))
-for i,m in enumerate([68,72,75,77,80,84,87,82]):put('fx',pluck(m,.6,6,2.2),28.14+i*.125,.34,pan=-.6+i*.17,rev=.3,dly=.2)
-for i in range(5):put('fx',tick(1.3),29.6+i*.125,.8,pan=-.4+i*.2,rev=.2);put('fx',pluck(84+[0,3,7,8,12][i],.4,8),29.62+i*.125,.18,rev=.3)
+for i in range(4):put('fx',whoosh(.2,900,7000,.4),28.47+i*.125,.6,pan=.2+.2*i);put('fx',tick(1.6),28.56+i*.125,.8,pan=.2*i,rev=.15)
+for i,m in enumerate([68,72,75,77,80,84,87,82]):put('fx',pluck(m,.5,7,2.2),29.12+i*.0625,.26,pan=-.2+i*.1,rev=.3)
+for i in range(5):put('fx',pluck(84+[0,3,7,8,12][i],.4,8),29.7+i*.125,.2,rev=.3)
 put('fx',whoosh(1.2,250,4000,.5),29.3,.5)
 # --- 32-36 the network
 pad(32,36,1.2,1300);arp(32,35.8,1.2,.125,24,1);arp(34,35.8,.8,.0625,36,.6);[(put('drm',kick(.8),t,.6),kicks.append(t))for t in(32,33,34,34.5,35,35.25,35.5)]
