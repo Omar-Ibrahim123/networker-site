@@ -42,8 +42,10 @@ th,td{text-align:right;padding:11px 0 11px 12px;border-bottom:1px solid var(--li
 th:first-child{text-align:left;padding-left:0}
 thead th{font-size:14px;color:var(--muted);vertical-align:bottom;line-height:1.3}
 tbody th{font-weight:600}
+tbody th span{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:99px;background:var(--sticker);font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.why{margin-top:10px;color:var(--muted)}
 .note{font-size:14px;color:var(--muted);margin-top:28px}
-@media (max-width:620px){.sheet{padding:0 20px 32px}.flag{margin:0 -20px;padding:12px 20px}dl{grid-template-columns:1fr 1fr}.bars{gap:3px;height:150px}h1{margin-top:32px}.btn{padding:8px 13px}}
+@media (max-width:620px){tbody th span{display:block;width:fit-content;margin:2px 0 0}.sheet{padding:0 20px 32px}.flag{margin:0 -20px;padding:12px 20px}dl{grid-template-columns:1fr 1fr}.bars{gap:3px;height:150px}h1{margin-top:32px}.btn{padding:8px 13px}}
 @media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;max-width:none;padding:0}.flag{margin:0;padding:8px 12px}.flag,.bars i{-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{margin-top:20px}h2{margin-top:28px}dl{margin-top:22px;gap:16px 24px}.bars{height:120px}tr,.bars{break-inside:avoid}}
 </style>
 </head>
@@ -53,7 +55,7 @@ tbody th{font-weight:600}
   <div class="btns"><button class="btn" id="print" type="button">Print or save PDF</button><a class="btn solid" href="/#contact">Book a demo</a></div>
 </div>
 <main class="sheet">
-  <p class="flag">Sample report. The event and every number are made up.</p>
+  <p class="flag">Sample report. The event, companies and numbers are made up.</p>
   <h1>Spring Mixer</h1>
   <p class="sum">58 people set up a badge and made 112 connections. Most of them met three or more people.</p>
   <dl>
@@ -67,16 +69,17 @@ tbody th{font-weight:600}
   <h2>Connections every 15 minutes</h2>
   <div class="bars" id="bars" role="img" aria-label="Connections every 15 minutes, from doors open to close: 4, 7, 10, 12, 15, 21, 17, 13, 8, 5"></div>
   <div class="axis" aria-hidden="true"><span>Doors open</span><span>Close</span></div>
-  <h2>By company</h2>
+  <h2>What each company got out of it</h2>
+  <p class="why">Tell a sponsor, "Your 8 people made 37 connections here."</p>
   <table>
-    <thead><tr><th scope="col">Largest 6 of 12</th><th scope="col">People</th><th scope="col">Connections</th></tr></thead>
+    <thead><tr><th scope="col">Largest 6 of 12 companies</th><th scope="col">People with a badge</th><th scope="col">Connections they made</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Sponsor A</th><td>8</td><td>37</td></tr>
-      <tr><th scope="row">Sponsor B</th><td>6</td><td>29</td></tr>
-      <tr><th scope="row">Company C</th><td>6</td><td>24</td></tr>
-      <tr><th scope="row">Sponsor D</th><td>5</td><td>19</td></tr>
-      <tr><th scope="row">Company E</th><td>5</td><td>17</td></tr>
-      <tr><th scope="row">Company F</th><td>4</td><td>15</td></tr>
+      <tr><th scope="row">Quillbrook Software<span>Sponsor</span></th><td>8</td><td>37</td></tr>
+      <tr><th scope="row">Bexrook Capital<span>Sponsor</span></th><td>6</td><td>29</td></tr>
+      <tr><th scope="row">Orrinway Robotics</th><td>6</td><td>24</td></tr>
+      <tr><th scope="row">Northpell Health<span>Sponsor</span></th><td>5</td><td>19</td></tr>
+      <tr><th scope="row">Tamvole Design</th><td>5</td><td>17</td></tr>
+      <tr><th scope="row">Harrowfen Energy</th><td>4</td><td>15</td></tr>
     </tbody>
   </table>
   <p class="note">Totals only. NetWorker never shows hosts or sponsors who connected with whom, or anyone's notes. Each pair of people counts once. Badge taps and scans are approximate.</p>
