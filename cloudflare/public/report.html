@@ -32,11 +32,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 details summary{cursor:pointer;font-size:14px;color:var(--muted)}
+td.none{color:var(--muted);text-align:left}
+.spon{display:inline-block;padding:1px 8px;border-radius:99px;background:#F2C230;color:#121A16;font-size:12px;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#cotbl th[scope=row]{font-weight:600;overflow-wrap:anywhere}
+#coform{display:grid;gap:12px;margin-top:12px}
+#coform textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:16px var(--body)}
 .note{font-size:13px;color:var(--muted)}
 @media print{
   body{background:#fff;color:#121A16;padding:0}
   .noprint{display:none!important}
   .kpi,.chartbox{border-color:#ccc;break-inside:avoid}
+  #cobox{break-inside:auto}tr{break-inside:avoid}
   details{display:block}details>*{display:block}
 }
 </style>
@@ -75,6 +81,22 @@ details summary{cursor:pointer;font-size:14px;color:var(--muted)}
       <div id="chart"></div>
       <details><summary>Show as a table</summary><table id="tbl"></table></details>
     </div>
+    <div class="chartbox" id="cobox">
+      <h2>By company</h2>
+      <table id="cotbl"></table>
+      <p class="note" id="conote"></p>
+      <details class="noprint" id="coedit"><summary>Mark sponsors or join different spellings</summary>
+        <form id="coform">
+          <p class="note" id="cosmall"></p>
+          <div class="field"><label for="cosp">Sponsors <span class="opt">one per line</span></label><textarea id="cosp" placeholder="Northwind Robotics"></textarea></div>
+          <div class="field"><label for="conames">Same company, spelled differently <span class="opt">one company per line</span></label><textarea id="conames" placeholder="University of Waterloo = UWaterloo, UW"></textarea></div>
+          <p class="note">Capitals, punctuation and endings like “Inc.” are already ignored.</p>
+          <p class="err" id="coerr" role="alert"></p>
+          <button class="btn" type="submit" id="cosave">Save</button>
+          <p class="note" id="comsg" role="status"></p>
+        </form>
+      </details>
+    </div>
     <p class="note">Totals only. NetWorker never shows hosts who connected with whom, or anyone's notes. A connection is counted once per pair of people, no matter who tapped first. Badge views are approximate.</p>
   </section>
 </main>
@@ -93,12 +115,15 @@ details summary{cursor:pointer;font-size:14px;color:var(--muted)}
   function d(iso) { return new Date(iso).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); }
   var data = null;
 
+  function call(action, body) {
+    return fetch('/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action, adminKey: getKey(), event: EV }, body || {})) })
+      .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); });
+  }
   function load() {
-    return fetch('/api/nw', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin-report', adminKey: getKey(), event: EV }) })
-      .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); })
+    return call('admin-report')
       .then(function (r) {
         if (r.httpStatus !== 200) { setKey(''); $('login').hidden = false; $('rep').hidden = true; $('lerr').textContent = r.error || 'Couldn\u2019t load the report.'; return; }
-        data = r; $('login').hidden = true; $('rep').hidden = false; render();
+        data = r; $('login').hidden = true; $('rep').hidden = false; $('cosp').value = r.sponsors || ''; $('conames').value = r.companyNames || ''; render();
       }).catch(function () { $('lerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; $('login').hidden = false; });
   }
 
@@ -119,6 +144,8 @@ details summary{cursor:pointer;font-size:14px;color:var(--muted)}
     ];
     $('kpis').innerHTML = kpis.map(function (k) { return '<div class="kpi"><b>' + esc(k[0]) + '</b><span>' + esc(k[1]) + '</span></div>'; }).join('');
 
+    companies(r.companies);
+
     var q = r.perQuarterHour || [];
     if (!q.length) { $('chart').innerHTML = '<p class="muted">No connections yet.</p>'; $('tbl').innerHTML = ''; return; }
     var max = Math.max.apply(null, q.map(function (x) { return x.n; }).concat([1]));
@@ -127,6 +154,30 @@ details summary{cursor:pointer;font-size:14px;color:var(--muted)}
     }).join('') + '</div><div class="axis"><span>' + t(q[0].at) + '</span><span>' + t(q[q.length - 1].at) + '</span></div>';
     $('tbl').innerHTML = '<tr><th>Starting at</th><th class="n">Connections</th></tr>' + q.map(function (x) { return '<tr><td>' + t(x.at) + '</td><td class="n">' + fmt(x.n) + '</td></tr>'; }).join('');
   }
+
+  function companies(c) {
+    $('cotbl').innerHTML = '<thead><tr><th scope="col">Company</th><th scope="col" class="n">People with a badge</th><th scope="col" class="n">Connections they made</th></tr></thead><tbody>' + (c.rows.map(function (x) {
+      return '<tr><th scope="row">' + esc(x.name) + (x.sponsor ? '&nbsp; <span class="spon">Sponsor</span>' : '') + '</th><td class="n">' + fmt(x.people) + '</td><td class="n">' + (x.connections == null ? 'Not shown' : fmt(x.connections)) + '</td></tr>';
+    }).join('') || '<tr><td class="none" colspan="3">No company has ' + c.minPeople + ' or more people here yet.</td></tr>') + '</tbody>';
+    var n = c.small.length, note = [];
+    if (c.rows.length) note.push('A connection between two companies counts for both, so the rows can add up to more than the event\u2019s total.');
+    if (n) note.push(fmt(n) + (n === 1 ? ' more company' : ' more companies') + ' had fewer than ' + c.minPeople + ' people (' + fmt(c.smallPeople) + ' in all).');
+    if (n || c.rows.some(function (x) { return x.connections == null; })) note.push('Connections aren\u2019t shown for companies that small, because they could point to one person.');
+    if (c.noCompany) note.push(fmt(c.noCompany) + (c.noCompany === 1 ? ' person' : ' people') + ' gave no company.');
+    $('conote').textContent = note.join(' ');
+    var tips = [];
+    if (c.sponsorsNotFound.length) tips.push('No guest typed: ' + c.sponsorsNotFound.join(', ') + '. Check the spelling below.');
+    if (n) tips.push('Typed by only 1 or 2 people: ' + c.small.join(', ') + '.');
+    $('cosmall').textContent = tips.join(' ');
+  }
+  $('coform').addEventListener('submit', function (e) {
+    e.preventDefault(); $('coerr').textContent = ''; $('comsg').textContent = ''; $('cosave').disabled = true;
+    call('admin-companies', { sponsors: $('cosp').value, companyNames: $('conames').value }).then(function (r) {
+      $('cosave').disabled = false;
+      if (r.httpStatus !== 200) { $('coerr').textContent = r.error || 'Couldn\u2019t save. Try again.'; return; }
+      data = r; render(); $('comsg').textContent = 'Saved.';
+    }).catch(function () { $('cosave').disabled = false; $('coerr').textContent = 'Couldn\u2019t reach NetWorker. Check your connection.'; });
+  });
 
   $('lform').addEventListener('submit', function (e) { e.preventDefault(); $('lerr').textContent = ''; setKey($('k').value.trim()); load(); });
   $('host').addEventListener('input', function () { if (data) render(); });

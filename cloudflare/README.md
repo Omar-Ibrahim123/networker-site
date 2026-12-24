@@ -17,6 +17,10 @@ The badge app and welcome page, live at **https://net-worker.ca**. Pages opened 
 
 Every badge code belongs to one event. In `/<event>/admin` you can create events, move existing badges into an event (to reuse stickers already written) and make new blank badges.
 
+## Company totals
+
+The report's "By company" table is worked out when the report is opened (`src/companies.js`) from the "Company or school" each guest typed. Capitals, punctuation and endings like "Inc." are ignored. On the report, hosts can mark sponsors and join spellings that differ more ("University of Waterloo = UWaterloo, UW"). Companies with fewer than 3 people never get a connection count, because it could show what one person did.
+
 ## Storage (D1)
 
 Tables are in `migrations/`. Each event keeps running totals in its own row, so a live screen's check reads about 50 rows at most. Free plan: 5 million rows read and 100,000 written per day. Going over makes requests fail until midnight UTC; nothing is lost.

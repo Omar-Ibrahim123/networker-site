@@ -152,6 +152,35 @@ test('reset one badge removes it, its connections and its counts', async () => {
   assert.strictEqual((await admin('admin-reset-badge', { code: '56Z3CY' })).status, 400, 'samples cannot be reset');
 });
 
+test('report: totals by company, sponsors and joined spellings are saved, nothing personal', async () => {
+  await fresh();
+  const at = async (code, name, org) => {
+    const r = await post({ action: 'claim', code, consent: true, profile: Object.assign(profile(name), { org }) });
+    return { me: r.body.me, key: r.body.key };
+  };
+  const a = await at('BSSENV', 'Ada', 'Acme Inc.');
+  const b = await at('C2ZHGK', 'Grace', 'ACME');
+  await at('F9W2W8', 'Alan', 'acme');
+  await at('H28TEJ', 'Edsger', 'UWaterloo');
+  await at('JQAZP5', 'Barbara', '');
+  await connect(a, 'C2ZHGK'); await connect(a, 'H28TEJ'); await connect(b, 'H28TEJ'); await connect(b, 'JQAZP5');
+  let r = (await admin('admin-report')).body;
+  assert.deepStrictEqual(r.companies.rows.map((x) => [x.people, x.connections, x.sponsor]), [[3, 4, false]]);
+  assert.deepStrictEqual([r.companies.small, r.companies.smallPeople, r.companies.noCompany], [['UWaterloo'], 1, 1]);
+  assert.ok(!/Ada|Grace|Edsger|example\.com|BSSENV/.test(JSON.stringify(r)), 'no names, emails or badge codes');
+  assert.strictEqual((await post({ action: 'admin-companies', event: 'demo', sponsors: 'x' })).status, 401);
+  r = (await admin('admin-companies', { sponsors: 'Acme\nUniversity of Waterloo\nNobody Ltd', companyNames: 'University of Waterloo = UWaterloo, UW' })).body;
+  assert.deepStrictEqual(r.companies.rows, [
+    { name: 'Acme', people: 3, connections: 4, sponsor: true },
+    { name: 'University of Waterloo', people: 1, connections: null, sponsor: true },
+  ]);
+  assert.deepStrictEqual(r.companies.sponsorsNotFound, ['Nobody Ltd']);
+  assert.strictEqual((await admin('admin-report')).body.sponsors, 'Acme\nUniversity of Waterloo\nNobody Ltd');
+  assert.strictEqual((await stats()).body.sponsors, undefined, 'not on the public numbers');
+  await admin('admin-companies', {});
+  assert.strictEqual((await admin('admin-report')).body.sponsors, '');
+});
+
 test('end event freezes totals; contacts still save; reopen resumes', async () => {
   await fresh();
   const a = await claim('BSSENV', 'Ada');
