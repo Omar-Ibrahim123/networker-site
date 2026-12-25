@@ -3,7 +3,7 @@
 The marketing site for NetWorker, live at https://networker-waterloo.vercel.app.
 
 - `index.html`: the whole site (one page, no build step).
-- `media/`: the 41-second film (`networker-data-film.mp4`) and its cover image, served to the site through jsDelivr. `media/film-source/` has the code that made it. Earlier versions are still there: `networker-film.mp4` and the narrated `networker-in-60-seconds.mp4`.
+- `media/`: the 63-second film with a voiceover (`networker-minute-film-voice.mp4`) and its cover image, served to the site through jsDelivr. `media/film-source/` has the code that made it. The previous film, `networker-data-film.mp4` (41 seconds, music only), is kept so it can be put back. Older films are in git history. Captions are in `cloudflare/public/film.vtt`; change them if the voiceover changes.
 
 Also in this repo:
 
