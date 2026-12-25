@@ -114,6 +114,9 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
 .pcard .in{padding:12px;display:grid;gap:6px}
 .pcard .who{display:flex;gap:10px;align-items:center}
 .face{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:15px;color:var(--ink)}
+.pcard .face{position:relative;overflow:hidden;width:48px;height:48px}
+.pcard .face img{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);max-width:none;object-fit:cover}
+@media (max-width:380px){.pcard .who{flex-direction:column;align-items:flex-start}}
 .pcard .pn{font-family:var(--display);font-weight:900;font-stretch:110%;font-size:20px;line-height:1}
 .pcard .ph{font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
 .pcard .lf{background:var(--stock);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.35}
@@ -139,7 +142,8 @@ h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
   .phone{border-radius:26px;padding:7px}
   .screen{min-height:370px;border-radius:20px;padding:12px 10px 10px}
   .pcard .pn{font-size:17px}
-  .pcard .face{display:none}
+  .pcard .who{gap:8px}
+  .pcard .face{width:38px;height:38px}
   .screen .ok,.screen .note{font-size:12px}
 }
 
@@ -461,7 +465,7 @@ footer a{color:var(--muted)}
   $('qr').innerHTML = q;
 
   // Tap demo: Omar's own badge. Tapping it shows the profile card the real app shows.
-  var OMAR = { n:'Omar Ibrahim', i:'OI', bg:'#F2C230', h:'Founder', o:'NetWorker', school:'Computer science, University of Waterloo',
+  var OMAR = { n:'Omar Ibrahim', i:'OI', photo:'/omar.jpg', bg:'#F2C230', h:'Founder', o:'NetWorker', school:'Computer science, University of Waterloo',
     l:'Event hosts for winter 2027 pilots', li:'https://www.linkedin.com/in/omar-ibrahim-2b29a2316' };
   var busy = false, taps = 0;
   var demo = $('demo'), screen = $('screen'), status = $('demo-status'), tap = $('tap');
@@ -470,12 +474,13 @@ footer a{color:var(--muted)}
     screen.innerHTML = '<div class="bar"><b>NetWorker</b></div>' +
       '<div class="ok">Connected. You\u2019re now in each other\u2019s contacts.</div>' +
       '<div class="pcard"><div class="band"></div><div class="in">' +
-        '<div class="who"><span class="face" style="background:' + p.bg + '">' + esc(p.i) + '</span><div><div class="pn">' + esc(p.n) + '</div><div class="ph">' + esc(p.h) + ', ' + esc(p.o) + '</div></div></div>' +
+        '<div class="who"><span class="face" style="background:' + p.bg + '">' + esc(p.i) + '<img src="' + esc(p.photo) + '" alt="" width="48" height="48"></span><div><div class="pn">' + esc(p.n) + '</div><div class="ph">' + esc(p.h) + ', ' + esc(p.o) + '</div></div></div>' +
         '<div class="ph">' + esc(p.school) + '</div>' +
         '<div class="lf"><small>Looking for</small>' + esc(p.l) + '</div>' +
         '<a class="li" href="' + p.li + '" target="_blank" rel="noopener">Open LinkedIn</a>' +
       '</div></div>' +
       '<a class="note" href="#contact">Want NetWorker at your event? Book a 15-minute demo.<small>Tap to get in touch.</small></a>';
+    var pic = screen.querySelector('.face img'); pic.addEventListener('error', function(){ pic.remove(); });   // no photo: the initials show
   }
   function connect(){
     if (busy) return; busy = true;
