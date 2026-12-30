@@ -7,8 +7,8 @@ for (let n = 25; n < 100; n += 5) SIZES.push(n);
 for (let n = 100; n < 1000; n += 25) SIZES.push(n);
 for (let n = 1000; n <= 3000; n += 100) SIZES.push(n);
 const MOST = 3000, LEAST = 25;
-const rate = n => n <= 100 ? 3 : n <= 500 ? 2.5 : n <= 1500 ? 2 : 1.5;
-const cost = n => Math.max(150, n * rate(n));
+const RATE = 1.5, MINIMUM = 150;
+const cost = n => Math.max(MINIMUM, n * RATE);
 const say = n => n.toLocaleString('en-CA'), dollars = n => '$' + say(Math.round(cost(n)));
 
 export function mount(el, ctx) {
@@ -26,7 +26,6 @@ export function mount(el, ctx) {
     slider.style.setProperty('--lean', Math.sign(n - was) * 9 + 'deg');
     roll(Math.round(cost(n)), dollars(n));
     $('.price-for b').textContent = say(n);
-    $('.price-each span').textContent = '$' + (cost(n) / n).toFixed(2);
     tries.forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
     crowd.set(n);
     if (quiet) return ctx.emit('people', n);
