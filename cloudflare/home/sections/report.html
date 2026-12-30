@@ -1,0 +1,59 @@
+  <section class="report sec" id="report" data-part="report" aria-labelledby="report-title">
+    <div class="intro">
+      <h2 id="report-title">Then hand sponsors the&nbsp;proof.</h2>
+      <p class="say">This is the room you just walked through. Every dot is one connection.</p>
+    </div>
+    <div class="desk">
+      <div class="tabs" role="tablist" aria-label="Ways to read the report">
+        <i class="mark" aria-hidden="true"></i>
+        <button type="button" role="tab" id="report-tab-0" aria-controls="report-view-0" aria-selected="true"><b>Whole event</b> <span>How busy it got, start to finish.</span></button>
+        <button type="button" role="tab" id="report-tab-1" aria-controls="report-view-1" aria-selected="false" tabindex="-1"><b>By company</b> <span>What each company got out of it.</span></button>
+        <button type="button" role="tab" id="report-tab-2" aria-controls="report-view-2" aria-selected="false" tabindex="-1"><b>For one sponsor</b> <span>A line to paste in your email.</span></button>
+      </div>
+
+      <div class="sheet">
+        <div class="head">
+          <div>
+            <h3>Your event report</h3>
+            <p class="for" hidden>Prepared for <b></b></p>
+          </div>
+          <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
+        </div>
+
+        <div class="views">
+          <div class="view whole on" id="report-view-0" role="tabpanel" aria-labelledby="report-tab-0">
+            <dl class="figs">
+              <div><dt>connections made</dt><dd data-fig="made">85</dd></div>
+              <div><dt>people with a badge</dt><dd data-fig="people">64</dd></div>
+              <div><dt>connections per person</dt><dd data-fig="per">2.7</dd></div>
+              <div><dt>made 3 or more</dt><dd data-fig="three">52%</dd></div>
+            </dl>
+            <div class="plot">
+              <!-- Shown only when scripts are off: the sample evening before anyone plays. -->
+              <svg class="flat" viewBox="0 0 860 197" aria-hidden="true"><path d="M32 185h0M54 185h0M32 163h0M118 185h0M140 185h0M118 163h0M140 163h0M118 141h0M140 141h0M204 185h0M226 185h0M204 163h0M226 163h0M204 141h0M226 141h0M204 119h0M226 119h0M204 97h0M290 185h0M312 185h0M290 163h0M312 163h0M290 141h0M312 141h0M290 119h0M312 119h0M290 97h0M312 97h0M290 75h0M312 75h0M376 185h0M398 185h0M376 163h0M398 163h0M376 141h0M398 141h0M376 119h0M398 119h0M376 97h0M398 97h0M376 75h0M398 75h0M376 53h0M398 53h0M462 185h0M484 185h0M462 163h0M484 163h0M462 141h0M484 141h0M462 119h0M484 119h0M462 97h0M484 97h0M462 75h0M484 75h0M462 53h0M484 53h0M462 31h0M484 31h0M548 185h0M570 185h0M548 163h0M570 163h0M548 141h0M570 141h0M548 119h0M570 119h0M548 97h0M570 97h0M548 75h0M570 75h0M634 185h0M656 185h0M634 163h0M656 163h0M634 141h0M656 141h0M634 119h0M720 185h0M742 185h0M720 163h0M742 163h0M806 185h0M828 185h0" fill="none" stroke="#F2C230" stroke-width="20" stroke-linecap="round"/></svg>
+              <div class="parts" role="group" aria-label="Connections from doors open to close, in ten equal parts. Use the arrow keys."></div>
+              <p class="yours" hidden><span></span></p>
+            </div>
+            <p class="axis" aria-hidden="true"><span>Doors open</span><span>Close</span></p>
+            <table class="vh"><caption>Connections in each tenth of the event, from doors open to close</caption><tbody></tbody></table>
+          </div>
+          <div class="view firms" id="report-view-1" role="tabpanel" aria-labelledby="report-tab-1" tabindex="0">
+            <ul role="list"></ul>
+          </div>
+          <div class="view one" id="report-view-2" role="tabpanel" aria-labelledby="report-tab-2">
+            <p class="line"></p>
+            <div class="block"></div>
+            <div class="tools">
+              <label><span class="vh">Sponsor</span><select></select></label>
+              <button class="btn solid sm" type="button">Copy this line</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="foot"><span>Sample names and numbers. Totals only, never who met whom.</span><span class="key" hidden><i></i><span></span></span></p>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+
+      <a class="btn more" href="/sample-report">See a full sample report</a>
+    </div>
+  </section>

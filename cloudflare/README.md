@@ -6,7 +6,8 @@ The badge app and welcome page, live at **https://net-worker.ca**. Pages opened 
 
 | Address | Page |
 |---|---|
-| `/` | Welcome page (same as the landing page) |
+| `/` | Landing page, built from `home/` (`npm run home`; see `home/README.md`) |
+| `/sample-report` | A made-up event report, linked from the landing page |
 | `/app` | Badge app home on a paired phone |
 | `/s/<CODE>` | A badge (what NFC tags and QR codes point to) |
 | `/me`, `/list` | Edit my profile, my contacts |

@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply networker --local && wrangler dev",
+    "home": "node home/build.mjs",
     "test": "node --test test/companies.test.js test/api.test.js"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
     "undici": "8.13.1",
     "wrangler": "^4.176.0"
   }

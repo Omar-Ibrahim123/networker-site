@@ -6,52 +6,88 @@
 <title>Sample event report, NetWorker</title>
 <meta name="description" content="A sample of the report event hosts get from NetWorker and share with sponsors. All numbers are made up.">
 <meta name="theme-color" content="#EEF1EC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo-wide.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* A made-up report for the landing page. Real ones are made by report.html from the event's own numbers. */
-:root{--stock:#EEF1EC;--ink:#14201A;--muted:#56625B;--line:#D5DBD5;--sticker:#F2C230;--display:"Archivo","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+/* A made-up report for the landing page. Real ones are made by report.html from the event's own numbers.
+   Type, colours and buttons follow home/css/base.css. */
+@font-face{font-family:"Archivo Wide";src:url(/fonts/archivo-wide.woff2) format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Plex";src:url(/fonts/plex-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(/fonts/plex-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Archivo Fallback";src:local("Arial Black"),local("Arial Bold"),local("Arial");size-adjust:118%;ascent-override:78%;descent-override:18%;line-gap-override:0%}
+/* Coming from the landing page, the paper there grows into this one. */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .sheet{view-transition-name:report-sheet}
+  ::view-transition-group(report-sheet){animation-duration:.55s;animation-timing-function:cubic-bezier(.23,1,.32,1)}
+}
+:root{--stock:#EEF1EC;--ink:#14201A;--muted:#4E5B54;--line:#D0D7D0;--sticker:#F2C230;--display:"Archivo Wide","Archivo Fallback",Arial,sans-serif;--body:"Plex",system-ui,-apple-system,"Segoe UI",sans-serif;--in:clamp(20px,5.5vw,64px);color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--stock);color:var(--ink);font:400 17px/1.5 var(--body)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:0 max(12px,env(safe-area-inset-left,0px));background:var(--stock);color:var(--ink);font:400 18px/1.5 var(--body)}
 p,h1,h2,dl,dd{margin:0}
-h1,h2{font-family:var(--display);line-height:1;letter-spacing:-.025em;text-wrap:balance}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
-.bar,.sheet{max-width:860px;margin:0 auto}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:850;font-stretch:118%;font-size:21px;color:inherit;text-decoration:none}
-.logo i{width:30px;height:30px;border-radius:8px;background:var(--sticker);display:grid;place-items:center}
-.logo svg{width:17px;height:17px}
-.btns{display:flex;gap:10px}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 15px/1.2 var(--body);text-decoration:none;cursor:pointer}
-.btn.solid{background:var(--ink);color:var(--stock)}
-.sheet{background:#fff;padding:0 48px 44px;box-shadow:0 30px 50px -34px rgba(20,32,26,.5);margin-bottom:56px;font-variant-numeric:tabular-nums}
-.flag{background:var(--sticker);margin:0 -48px;padding:12px 48px;font-weight:600}
-h1{font-weight:900;font-stretch:122%;font-size:clamp(36px,6vw,60px);margin-top:44px}
-h2{font-weight:850;font-stretch:112%;font-size:24px;letter-spacing:-.01em;margin-top:48px}
-.sum{font-size:20px;margin-top:16px;max-width:32em}
-dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;margin-top:36px}
-dt{font-family:var(--display);font-weight:900;font-stretch:118%;font-size:clamp(38px,6vw,56px);line-height:1;letter-spacing:-.03em}
-dd{font-size:15px;line-height:1.35;color:var(--muted);margin-top:6px}
-.bars{display:flex;align-items:flex-end;gap:6px;height:190px;margin-top:20px;border-bottom:2px solid var(--ink)}
-.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px;font-weight:600}
-.bars i{display:block;background:var(--sticker);margin-top:4px}
-.axis{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:8px}
-table{width:100%;border-collapse:collapse;margin-top:14px}
-th,td{text-align:right;padding:11px 0 11px 12px;border-bottom:1px solid var(--line);font-weight:400}
+h1,h2{font-family:var(--display);font-weight:900;letter-spacing:-.035em;line-height:.94;text-wrap:balance}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:6px}
+.bar,.sheet{max-width:940px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;padding:14px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;min-height:44px;font:850 22px/1 var(--display);letter-spacing:-.02em;color:inherit;text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--sticker);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+.btns{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 16px/1.2 var(--body);text-decoration:none;cursor:pointer;transition:transform .14s cubic-bezier(.23,1,.32,1),background-color .14s;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn.solid{background:var(--ink);color:#fff}
+.btn.solid:focus-visible{outline-color:var(--ink)}
+@media (hover:hover){.btn:hover{background:#DCE1DB}.btn.solid:hover{background:#2B3D33}}
+.sheet{background:#fff;padding:0 var(--in) clamp(32px,5vw,56px);border-radius:3px;overflow:hidden;box-shadow:0 1px 2px rgba(20,32,26,.16),0 36px 60px -36px rgba(20,32,26,.5);margin-bottom:64px;font-variant-numeric:tabular-nums}
+.flag{background:var(--sticker);margin:0 calc(var(--in)*-1);padding:13px var(--in);font-weight:600;line-height:1.35}
+h1{font-size:clamp(46px,10.4vw,104px);margin:clamp(36px,6vw,64px) 0 0 -.04em}
+h2{font-size:clamp(24px,3.3vw,34px);letter-spacing:-.03em;line-height:1;margin-top:clamp(52px,7vw,76px)}
+.sum{font-size:clamp(18px,2.2vw,22px);line-height:1.45;margin-top:22px;max-width:30em;text-wrap:pretty}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 24px;margin-top:clamp(32px,5vw,48px);padding-top:clamp(24px,3.5vw,34px);border-top:2px solid var(--ink)}
+dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+dd{font:900 clamp(40px,7vw,68px)/.86 var(--display);letter-spacing:-.05em;margin-left:-.03em}
+dt{font-size:16px;line-height:1.35;color:var(--muted);margin-top:12px;max-width:12em}
+.dots{display:block;width:100%;height:auto;margin-top:26px;border-bottom:2px solid var(--ink)}
+.dots path,td path,th path{fill:none;stroke:var(--sticker);stroke-linecap:round}
+.dots path{stroke-width:22;stroke-dasharray:0 24}
+.dots text{font:850 17px/1 var(--display);letter-spacing:-.02em;text-anchor:middle;fill:var(--ink)}
+.axis{display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{text-align:right;padding:16px 0 50px 14px;font-weight:400;vertical-align:baseline}
 th:first-child{text-align:left;padding-left:0}
-thead th{font-size:14px;color:var(--muted);vertical-align:bottom;line-height:1.3}
-tbody th{font-weight:600}
-tbody th span{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:99px;background:var(--sticker);font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.why{margin-top:10px;color:var(--muted)}
-.note{font-size:14px;color:var(--muted);margin-top:28px}
-@media (max-width:620px){tbody th span{display:block;width:fit-content;margin:2px 0 0}.sheet{padding:0 20px 32px}.flag{margin:0 -20px;padding:12px 20px}dl{grid-template-columns:1fr 1fr}.bars{gap:3px;height:150px}h1{margin-top:32px}.btn{padding:8px 13px}}
-@media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;max-width:none;padding:0}.flag{margin:0;padding:8px 12px}.flag,.bars i{-webkit-print-color-adjust:exact;print-color-adjust:exact}h1{margin-top:20px}h2{margin-top:28px}dl{margin-top:22px;gap:16px 24px}.bars{height:120px}tr,.bars{break-inside:avoid}}
+thead th{font-size:15px;line-height:1.3;color:var(--muted);padding-block:0 12px;vertical-align:bottom}
+tbody tr{position:relative;border-top:1px solid var(--line)}
+tbody th{font:850 clamp(17px,2.2vw,21px)/1.2 var(--display);letter-spacing:-.025em}
+tbody th span{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:99px;background:var(--sticker);font:600 14px/1.3 var(--body);letter-spacing:0;vertical-align:2px}
+tbody td{font-size:19px}
+tbody td:last-child{font:900 clamp(20px,2.6vw,26px)/1 var(--display);letter-spacing:-.04em}
+tbody svg{overflow:visible;position:absolute;left:0;bottom:16px;width:100%;height:auto}
+tbody path{stroke-width:17;stroke-dasharray:0 19}
+.why{margin-top:12px;color:var(--muted)}
+.note{font-size:15px;color:var(--muted);margin-top:20px;padding-top:20px;border-top:2px solid var(--ink);max-width:none}
+@media (max-width:620px){
+  .bar{padding:10px 0}.logo{font-size:0;gap:0}.btn{padding:8px 14px;font-size:15px}
+  dl{grid-template-columns:1fr 1fr}dt{font-size:15px}
+  .dots text{font-size:27px}
+  tbody th span{display:block;width:fit-content;margin:6px 0 0}th,td{padding-bottom:36px}
+}
+@page{margin:14mm 13mm}
+@media print{
+  body{background:#fff;font-size:11pt;padding:0}.bar{display:none}
+  .sheet{box-shadow:none;border-radius:0;margin:0;max-width:none;padding:0;--in:12px}
+  .flag{margin:0}.flag,.dots,tbody svg,tbody th span{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  h1{font-size:46pt;margin-top:26px}h2{font-size:19pt;margin-top:34px;break-after:avoid}.sum{font-size:13pt;margin-top:14px}
+  dl{grid-template-columns:repeat(3,1fr);margin-top:24px;padding-top:20px;gap:20px}dd{font-size:36pt}dt{font-size:10.5pt;margin-top:8px}
+  .dots{margin-top:14px;max-height:62mm}.dots text{font-size:17px}
+  .firms{break-before:page;margin-top:0}tr,.dots,.note{break-inside:avoid}th,td{padding-top:12px;padding-bottom:36px}tbody th{font-size:13pt}tbody svg{bottom:11px;max-height:15px}
+}
 </style>
 </head>
 <body>
 <div class="bar">
-  <a class="logo" href="/"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14201A" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+  <a class="logo" href="/" aria-label="NetWorker home"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
   <div class="btns"><button class="btn" id="print" type="button">Print or save PDF</button><a class="btn solid" href="/#contact">Book a demo</a></div>
 </div>
 <main class="sheet">
@@ -59,37 +95,32 @@ tbody th span{display:inline-block;margin-left:10px;padding:1px 9px;border-radiu
   <h1>Spring Mixer</h1>
   <p class="sum">58 people set up a badge and made 112 connections. Most of them met three or more people.</p>
   <dl>
-    <div><dt>112</dt><dd>connections made</dd></div>
-    <div><dt>58</dt><dd>people set up a badge</dd></div>
-    <div><dt>3.9</dt><dd>connections per person</dd></div>
-    <div><dt>62%</dt><dd>made 3 or more connections</dd></div>
-    <div><dt>21</dt><dd>connections in the busiest 15 minutes</dd></div>
-    <div><dt>341</dt><dd>badge taps and scans</dd></div>
+    <div><dt>connections made</dt><dd>112</dd></div>
+    <div><dt>people set up a badge</dt><dd>58</dd></div>
+    <div><dt>connections per person</dt><dd>3.9</dd></div>
+    <div><dt>made 3 or more connections</dt><dd>62%</dd></div>
+    <div><dt>connections in the busiest 15 minutes</dt><dd>21</dd></div>
+    <div><dt>badge taps and scans</dt><dd>341</dd></div>
   </dl>
   <h2>Connections every 15 minutes</h2>
-  <div class="bars" id="bars" role="img" aria-label="Connections every 15 minutes, from doors open to close: 4, 7, 10, 12, 15, 21, 17, 13, 8, 5"></div>
-  <div class="axis" aria-hidden="true"><span>Doors open</span><span>Close</span></div>
-  <h2>What each company got out of it</h2>
+  <!-- One dot is one connection: each line is a dashed stroke whose dashes are dots. -->
+  <svg class="dots" viewBox="0 0 860 198" role="img" aria-label="Connections every 15 minutes, from doors open to close: 4, 7, 10, 12, 15, 21, 17, 13, 8, 5"><path d="M19 184v-25M43 184v-1M67 184v-1"/><text x="43" y="139">4</text><path d="M105 184v-49M129 184v-25M153 184v-25"/><text x="129" y="115">7</text><path d="M191 184v-73M215 184v-49M239 184v-49"/><text x="215" y="91">10</text><path d="M277 184v-73M301 184v-73M325 184v-73"/><text x="301" y="91">12</text><path d="M363 184v-97M387 184v-97M411 184v-97"/><text x="387" y="67">15</text><path d="M449 184v-145M473 184v-145M497 184v-145"/><text x="473" y="19">21</text><path d="M535 184v-121M559 184v-121M583 184v-97"/><text x="559" y="43">17</text><path d="M621 184v-97M645 184v-73M669 184v-73"/><text x="645" y="67">13</text><path d="M707 184v-49M731 184v-49M755 184v-25"/><text x="731" y="115">8</text><path d="M793 184v-25M817 184v-25M841 184v-1"/><text x="817" y="139">5</text></svg>
+  <div class="axis" aria-hidden="true"><span>Doors open</span><span>One dot is one connection</span><span>Close</span></div>
+  <h2 class="firms">What each company got out of it</h2>
   <p class="why">Tell a sponsor, "Your 8 people made 37 connections here."</p>
   <table>
     <thead><tr><th scope="col">Largest 6 of 12 companies</th><th scope="col">People with a badge</th><th scope="col">Connections they made</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Quillbrook Software<span>Sponsor</span></th><td>8</td><td>37</td></tr>
-      <tr><th scope="row">Bexrook Capital<span>Sponsor</span></th><td>6</td><td>29</td></tr>
-      <tr><th scope="row">Orrinway Robotics</th><td>6</td><td>24</td></tr>
-      <tr><th scope="row">Northpell Health<span>Sponsor</span></th><td>5</td><td>19</td></tr>
-      <tr><th scope="row">Tamvole Design</th><td>5</td><td>17</td></tr>
-      <tr><th scope="row">Harrowfen Energy</th><td>4</td><td>15</td></tr>
+      <tr><th scope="row">Quillbrook Software<span>Sponsor</span><svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h685"/></svg></th><td>8</td><td>37</td></tr>
+      <tr><th scope="row">Bexrook Capital<span>Sponsor</span><svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h533"/></svg></th><td>6</td><td>29</td></tr>
+      <tr><th scope="row">Orrinway Robotics<svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h438"/></svg></th><td>6</td><td>24</td></tr>
+      <tr><th scope="row">Northpell Health<span>Sponsor</span><svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h343"/></svg></th><td>5</td><td>19</td></tr>
+      <tr><th scope="row">Tamvole Design<svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h305"/></svg></th><td>5</td><td>17</td></tr>
+      <tr><th scope="row">Harrowfen Energy<svg viewBox="0 0 703 18" preserveAspectRatio="xMinYMid" aria-hidden="true"><path d="M9 9h267"/></svg></th><td>4</td><td>15</td></tr>
     </tbody>
   </table>
   <p class="note">Totals only. NetWorker never shows hosts or sponsors who connected with whom, or anyone's notes. Each pair of people counts once. Badge taps and scans are approximate.</p>
 </main>
-<script>
-(function(){
-  var Q = [4, 7, 10, 12, 15, 21, 17, 13, 8, 5];
-  document.getElementById('bars').innerHTML = Q.map(function(n){ return '<div>' + n + '<i style="height:' + Math.round(n / 21 * 84) + '%"></i></div>'; }).join('');
-  document.getElementById('print').addEventListener('click', function(){ window.print(); });
-})();
-</script>
+<script>document.getElementById('print').addEventListener('click', function(){ window.print(); });</script>
 </body>
 </html>

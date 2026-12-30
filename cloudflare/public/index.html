@@ -1,919 +1,305 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Built from cloudflare/home/. Edit the files there, then run: npm run home -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NetWorker</title>
-<meta name="description" content="Track the connections made at your event and show sponsors it worked. NetWorker adds a small tap sticker to the badges you already use, counts connections live, and gives you a report to share afterward.">
-<meta name="theme-color" content="#EEF1EC">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
-<style>
-/* NetWorker landing page.
-   Palette: badge card stock, lanyard ink, sticker yellow, connect green. The dark band is the real live screen.
-   Type: Archivo at full width for display and numbers, IBM Plex Sans for reading. */
-:root{
-  --stock:#EEF1EC;      /* page: badge card stock */
-  --card:#FFFFFF;
-  --ink:#14201A;
-  --muted:#56625B;
-  --line:#D5DBD5;
-  --sticker:#F2C230;
-  --sticker-ink:#14201A;
-  --connect:#1F7A55;
-  --screen:#121A16;     /* the live screen, as the product draws it */
-  --screen-ink:#E8EEEA;
-  --screen-muted:#9AA7A0;
-  --screen-line:#2A332E;
-  --display:"Archivo","Arial Narrow",Arial,sans-serif;
-  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  color-scheme:light;
-}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--stock);color:var(--ink);font:400 17px/1.6 var(--body)}
-img{max-width:100%}
-a{color:inherit}
-p{margin:0}
-h1,h2,h3{margin:0;font-family:var(--display);line-height:1.02;text-wrap:balance}
-:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--stock);padding:8px 12px;border-radius:8px;z-index:50}
-.skip:focus{left:8px}
-
-/* Buttons: one shape everywhere, so a button always looks like a button. */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 22px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 16px/1.2 var(--body);text-decoration:none;cursor:pointer}
-.btn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.btn.solid{background:var(--ink);color:var(--stock)}
-.btn.solid:hover{background:#26362D}
-.btn.yellow{background:var(--sticker);border-color:var(--sticker);color:var(--sticker-ink)}
-.btn.yellow:hover{background:#E4B520}
-.btn.sm{min-height:40px;padding:8px 16px;font-size:15px}
-.play{width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
-
-/* Nav */
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--stock) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:850;font-stretch:118%;font-size:21px;letter-spacing:-.01em;text-decoration:none}
-.logo i{width:30px;height:30px;border-radius:8px;background:var(--sticker);display:grid;place-items:center}
-.logo svg{width:17px;height:17px}
-.top nav{display:flex;align-items:center;gap:26px;font-size:15px}
-.top nav a:not(.btn){text-decoration:none;color:var(--muted)}
-.top nav a:not(.btn):hover{color:var(--ink)}
-@media (max-width:820px){.top nav a:not(.btn){display:none}}
-
-/* Hero */
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px 56px;align-items:center;padding-top:64px;padding-bottom:72px}
-.hero h1{font-weight:900;font-stretch:125%;font-size:clamp(40px,5vw,76px);letter-spacing:-.035em;line-height:.94}
-.hero h1 span{white-space:nowrap}
-.hero h1 span{display:block}
-.hero .lede{font-size:clamp(18px,1.9vw,21px);line-height:1.55;color:var(--muted);max-width:31em;margin-top:28px}
-.hero .lede b{color:var(--ink);font-weight:600}
-.hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-@media (max-width:980px){.hero .wrap{grid-template-columns:1fr;padding-top:40px;padding-bottom:56px}}
-
-/* The tap demo: a badge on a lanyard and the phone that tapped it. */
-.demo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:20px;max-width:560px;width:100%;justify-self:center}
-.lanyard{position:relative;display:grid;justify-items:center;align-self:start;z-index:1}
-.strap{display:block;width:62%;height:84px;margin-bottom:-6px}
-.clip{width:34px;height:20px;border-radius:5px 5px 2px 2px;background:#A9B2AC;position:relative;z-index:2}
-.badge{position:relative;width:100%;max-width:260px;aspect-ratio:3/4.1;margin-top:-6px;background:var(--card);border-radius:14px;box-shadow:0 1px 0 rgba(20,32,26,.06),0 24px 40px -22px rgba(20,32,26,.45);padding:26px 22px 20px;display:flex;flex-direction:column;transform-origin:50% -40px;transform:rotate(-3deg)}
-.badge::before{content:"";position:absolute;top:10px;left:50%;width:38px;height:8px;margin-left:-19px;border-radius:5px;background:var(--stock);box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
-.badge .ev{font-size:12px;color:var(--muted);margin-top:6px}
-.badge .nm{font-family:var(--display);font-weight:900;font-stretch:115%;font-size:clamp(30px,4vw,40px);line-height:.95;letter-spacing:-.02em;margin-top:14px}
-.badge .rl{font-size:14px;line-height:1.35;color:var(--muted);margin-top:10px}
-.badge .bottom{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-direction:row-reverse}
-.qr{width:58px;height:58px;display:grid;grid-template-columns:repeat(21,1fr)}
-.qr i{display:block}
-.qr i.on{background:var(--ink)}
-.tapbtn{position:relative;width:74px;height:74px;border-radius:50%;border:0;padding:0;background:var(--sticker);color:var(--sticker-ink);display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(20,32,26,.12)}
-.tapbtn svg{width:30px;height:30px}
-.tapbtn:focus-visible{outline-offset:4px;border-radius:50%}
-.tapbtn .ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--connect);opacity:0;pointer-events:none}
-.tapcue{position:absolute;left:18px;top:calc(100% + 14px);font-size:13px;font-weight:600;background:var(--ink);color:var(--stock);padding:6px 10px;border-radius:8px;white-space:nowrap}
-.tapcue::after{content:"";position:absolute;left:30px;top:-4px;width:10px;height:10px;background:var(--ink);transform:rotate(45deg)}
-.tapped .tapbtn .ring{animation:ring .7s ease-out}
-.tapped .tapbtn .ring.r2{animation-delay:.15s}
-.tapped .badge{animation:swing .7s ease-out}
-@keyframes ring{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(2.6)}}
-@keyframes swing{0%{transform:rotate(-3deg)}30%{transform:rotate(2deg)}65%{transform:rotate(-4deg)}100%{transform:rotate(-3deg)}}
-
-.phone{position:relative;z-index:2;width:100%;max-width:270px;justify-self:end;background:var(--ink);border-radius:34px;padding:10px;box-shadow:0 30px 50px -26px rgba(20,32,26,.6)}
-.screen{background:var(--stock);border-radius:26px;min-height:440px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
-.screen .bar{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;color:var(--muted);padding:0 4px}
-.screen .bar b{font-family:var(--display);font-stretch:115%;font-weight:850;font-size:13px;color:var(--ink)}
-.idle{margin:auto 0;text-align:center;display:grid;gap:10px;padding:0 8px}
-.idle svg{width:44px;height:44px;margin:0 auto;color:var(--muted)}
-.idle p{font-size:14px;color:var(--muted);line-height:1.45}
-.ok{display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border-radius:10px;background:color-mix(in srgb,var(--connect) 13%,var(--card));border:1px solid color-mix(in srgb,var(--connect) 40%,var(--line));font-size:12.5px;line-height:1.35}
-.ok::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--connect);margin-top:4px}
-.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.pcard .band{height:7px;background:var(--sticker)}
-.pcard .in{padding:12px;display:grid;gap:6px}
-.pcard .who{display:flex;gap:10px;align-items:center}
-.face{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:15px;color:var(--ink)}
-.pcard .face{position:relative;overflow:hidden;width:48px;height:48px}
-.pcard .face img{position:absolute;left:-1px;top:-1px;width:calc(100% + 2px);height:calc(100% + 2px);max-width:none;object-fit:cover}
-@media (max-width:380px){.pcard .who{flex-direction:column;align-items:flex-start}}
-.pcard .pn{font-family:var(--display);font-weight:900;font-stretch:110%;font-size:20px;line-height:1}
-.pcard .ph{font-size:12px;color:var(--muted);line-height:1.3;margin-top:2px}
-.pcard .lf{background:var(--stock);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.35}
-.pcard .lf small{display:block;font-size:10.5px;color:var(--muted)}
-.pcard .li{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:9px;background:var(--ink);color:var(--stock);font-size:12.5px;font-weight:600}
-.note{display:block;text-decoration:none;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font-size:12.5px;line-height:1.4;min-height:52px}
-.note small{display:block;color:var(--muted);font-size:10.5px;margin-top:4px}
-.screen.fresh > *:not(.bar){animation:rise .35s ease-out both}
-.screen.fresh > *:nth-child(3){animation-delay:.06s}
-.screen.fresh > *:nth-child(4){animation-delay:.12s}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.demo-status{grid-column:1 / -1;margin-top:28px;font-size:14px;color:var(--muted);min-height:1.5em;text-align:center}
-.demo-status a{color:var(--ink)}
-@media (max-width:560px){
-  .demo{min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-  .badge{padding:22px 14px 14px}
-  .badge .rl{font-size:12.5px}
-  .qr{width:40px;height:40px}
-  .tapbtn{width:58px;height:58px}
-  .tapbtn svg{width:24px;height:24px}
-  .tapcue{left:10px}
-  .demo{gap:12px}
-  .phone{border-radius:26px;padding:7px}
-  .screen{min-height:370px;border-radius:20px;padding:12px 10px 10px}
-  .pcard .pn{font-size:17px}
-  .pcard .who{gap:8px}
-  .pcard .face{width:38px;height:38px}
-  .screen .ok,.screen .note{font-size:12px}
-}
-
-/* Hero badge on a swinging lanyard (added by script; without it the badge above stays still). */
-.hero{overflow:hidden;overflow:clip}
-.swings{z-index:1}
-.swings .strap,.swings .clip{visibility:hidden}
-.swings .lanyard{z-index:4}
-.swings .badge{transform:none;transform-origin:0 0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.swings .badge.held{cursor:grabbing}
-.swings .badge.held .tapbtn{cursor:grabbing}
-.swings.tapped .badge{animation:none}
-.swings .tapcue{transition:opacity .2s}
-.swings .held .tapcue,.swings .flipped .tapcue{opacity:0}
-.ropes,.hook{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.ropes{z-index:3;clip-path:inset(0 -200vw -200vh -200vw)}
-.hook{z-index:5}
-.ropes svg,.hook svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ropes path{fill:none;stroke-linejoin:round}
-.ropes .r{stroke:var(--ink);stroke-width:16}
-.ropes .w{stroke:#2B3A32;stroke-width:9}
-.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(100deg,rgba(20,32,26,.26),rgba(20,32,26,.04) 55%,rgba(255,255,255,0))}
-.backside{position:absolute;inset:0;border-radius:inherit;background:var(--sticker);color:var(--sticker-ink);display:none;place-content:center;justify-items:center;gap:10px;transform:scaleX(-1)}
-.backside svg{width:64px;height:64px}
-.backside b{font-family:var(--display);font-weight:850;font-stretch:118%;font-size:22px}
-.flipped .backside{display:grid}
-@media (max-width:980px){
-  .swings{border-top:1px solid var(--line)}
-  .swings .strap{height:128px}
-  .ropes .r{stroke-width:13}
-  .ropes .w{stroke-width:7}
-}
-
-/* ---- Below the hero: the room, the report, the sticker, the film, the price ---- */
-.hero .wrap,.top .wrap,.sec{max-width:1320px}
-.hero .wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);min-height:min(calc(100svh - 65px),860px);padding-top:40px;padding-bottom:48px}
-.hero h1{font-size:clamp(60px,6.5vw,96px);line-height:.92}
-.hero .lede{max-width:25em;color:var(--ink)}
-@media (max-width:980px){.hero .wrap{grid-template-columns:1fr;min-height:0;padding-top:36px}.hero h1{font-size:min(12vw,88px)}}
-.sec{margin:0 auto;padding:112px max(20px,env(safe-area-inset-right,0px)) 112px max(20px,env(safe-area-inset-left,0px))}
-.sec h2,.room h2,.yellow h2{font-weight:900;font-stretch:122%;font-size:clamp(38px,5.6vw,80px);line-height:.95;letter-spacing:-.035em}
-.sec .say{font-size:clamp(18px,1.6vw,21px);line-height:1.5;color:var(--muted);margin-top:22px;max-width:26em}
-@media (max-width:700px){.sec{padding-top:80px;padding-bottom:80px}}
-
-/* The room: throw badges into each other, and the count behind them goes up. */
-.room{position:relative;height:min(calc(100svh - 64px),900px);min-height:560px;scroll-margin-top:64px;background:var(--screen);color:var(--screen-ink);overflow:hidden}
-.room canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;z-index:2}
-.room canvas.held{cursor:grabbing}
-.room .total{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding-top:40px}
-.room .total b{font-family:var(--display);font-weight:900;font-stretch:125%;font-size:min(58svh,42vw,520px);line-height:.78;letter-spacing:-.06em;font-variant-numeric:tabular-nums;color:var(--sticker)}
-.room .total b.bump{animation:bump .28s ease-out}
-@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.045)}100%{transform:scale(1)}}
-.room .say{position:relative;z-index:3;pointer-events:none;padding-top:44px;max-width:1320px;margin:0 auto;padding-left:20px;padding-right:20px;display:flex;justify-content:space-between;gap:16px 40px;align-items:flex-start;flex-wrap:wrap}
-.room h2{font-size:clamp(34px,4.2vw,60px)}
-.room .foot{position:absolute;z-index:3;left:0;right:0;bottom:22px;max-width:1320px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;pointer-events:none;font-weight:600;font-size:clamp(17px,1.8vw,24px);line-height:1.2}
-.room .foot b{color:var(--sticker);font-variant-numeric:tabular-nums}
-.shake{pointer-events:auto;white-space:nowrap}
-
-/* The report comes out of the bottom edge of the live screen. */
-.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 80px;align-items:center;padding-top:0}
-.slot{align-self:start;position:relative;max-width:500px;width:100%;justify-self:center;overflow:hidden;padding:0 22px 44px}
-.slot::before{content:"";position:absolute;z-index:2;left:0;right:0;top:0;height:14px;border-radius:0 0 10px 10px;background:var(--screen)}
-.paper{background:var(--card);padding:52px 32px 30px;box-shadow:0 22px 34px -22px rgba(20,32,26,.5);font-variant-numeric:tabular-nums}
-.paper.wait{transform:translateY(-101%)}
-.paper.print{animation:print 1.9s steps(15,end) both}
-@keyframes print{from{transform:translateY(-101%)}to{transform:none}}
-.paper h3{font-weight:900;font-stretch:115%;font-size:26px}
-.paper dl{margin:24px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:20px 18px}
-.paper dt{font-family:var(--display);font-weight:900;font-stretch:118%;font-size:clamp(38px,4vw,54px);line-height:1;letter-spacing:-.03em}
-.paper dd{margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--muted)}
-.pbars{display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:28px;border-bottom:2px solid var(--ink)}
-.pbars i{flex:1;background:var(--sticker);min-height:3px}
-.paper .cap{font-size:13px;color:var(--muted);margin-top:8px}
-.out .words{padding-top:112px}
-@media (max-width:860px){.out{grid-template-columns:1fr}.out .words{padding-top:0;order:2}.slot{padding-left:12px;padding-right:12px}}
-
-/* Put the sticker on a badge you already have. */
-.stick .head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 60px;flex-wrap:wrap}
-.stick h2{max-width:11em}
-.yours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:64px;align-items:center;justify-items:center}
-.own{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;max-width:300px;padding:0;border:0;background:var(--card);color:var(--ink);font:400 16px/1.3 var(--body);text-align:left;cursor:pointer;box-shadow:0 26px 40px -26px rgba(20,32,26,.55),0 0 0 1px rgba(20,32,26,.07);overflow:hidden;touch-action:manipulation}
-.own span{display:block}
-.own .n{font-family:var(--display);font-weight:900;font-stretch:112%;font-size:clamp(20px,3vw,40px);line-height:.95;letter-spacing:-.02em}
-.own.hello{aspect-ratio:1.32;border-radius:16px;background:#C8382E;transform:rotate(-3deg)}
-.own.hello .hi{color:#fff;text-align:center;font-weight:600;padding:9% 0 6%;line-height:1.1}
-.own.hello .hi b{display:block;font-family:var(--display);font-weight:900;font-stretch:120%;font-size:1.6em}
-.own.hello .in{background:#fff;height:52%;padding:6% 8%}
-.own.hello .n{font-family:"Segoe Print","Bradley Hand","Marker Felt",cursive;font-weight:700;font-size:clamp(24px,3.4vw,46px)}
-.own.conf{aspect-ratio:.72;border-radius:14px;max-width:250px}
-.own.conf .top-band{height:30%;background:#2B5C8A;color:#fff;padding:11% 10%;font-weight:600}
-.own.conf .in{padding:12% 10%}
-.own.corp{aspect-ratio:1.5;border-radius:10px;background:#26302B;color:#fff;transform:rotate(2.5deg)}
-.own.corp .in{padding:11% 9%}
-.own .r{margin-top:8px;font-size:14px;opacity:.75}
-.dot{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;background:var(--sticker);color:var(--sticker-ink);display:grid!important;place-items:center;box-shadow:inset 0 0 0 2px rgba(20,32,26,.12),0 3px 6px rgba(20,32,26,.25);pointer-events:none}
-.dot svg{width:32px;height:32px}
-.own .dot{animation:slap .26s cubic-bezier(.3,1.5,.6,1) both}
-@keyframes slap{from{transform:scale(1.9) rotate(-24deg);opacity:.3}to{transform:rotate(-8deg);opacity:1}}
-.ghost{position:fixed;left:0;top:0;z-index:30;transform:translate(-200px,-200px)}
-@media (hover:hover) and (pointer:fine){.ghosting .own{cursor:none}}
-.stick .done{min-height:1.6em;margin-top:40px;font-weight:600;font-size:18px}
-@media (max-width:700px){.yours{gap:14px;margin-top:44px}.dot{width:46px;height:46px;margin:-23px 0 0 -23px}.dot svg{width:20px;height:20px}.own{font-size:11px}.own .r{font-size:11px;margin-top:5px}.own.hello{border-radius:10px}.own.conf{border-radius:9px}}
-
-.steps{list-style:none;counter-reset:s;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}
-.steps li{counter-increment:s;position:relative;padding-left:64px;min-height:48px;color:var(--muted);line-height:1.4}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--stock);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-stretch:115%;font-size:21px}
-.steps b{display:block;font-family:var(--display);font-weight:850;font-stretch:112%;font-size:21px;line-height:1.15;color:var(--ink);margin-bottom:3px}
-@media (max-width:860px){.steps{grid-template-columns:1fr}}
-
-/* Film */
-.film{background:var(--screen)}
-.film video{display:block;width:100%;max-height:100svh;aspect-ratio:16/9;background:var(--screen)}
-.film .missing{padding:90px 20px;text-align:center;color:var(--screen-ink)}
-.film .missing b{display:block;font-family:var(--display);font-size:24px}
-
-/* Price */
-.price{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 80px;align-items:center}
-.price label{display:block;font-size:20px;font-weight:600}
-.price .big{display:block;font-family:var(--display);font-weight:900;font-stretch:122%;font-size:clamp(68px,9vw,130px);line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.price input{width:100%;accent-color:var(--ink);min-height:44px;margin:14px 0 6px;cursor:pointer}
-.price .per{color:var(--muted)}
-@media (max-width:860px){.price{grid-template-columns:1fr}}
-
-/* Contact */
-.yellow{background:var(--sticker);color:var(--sticker-ink)}
-.yellow .sec{display:grid;gap:36px}
-.yellow .go{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.yellow .btn{min-height:60px;font-size:19px;padding:14px 26px}
-.yellow .who{font-size:17px}
-.more{border-top:2px solid var(--ink);max-width:760px}
-.more details{border-bottom:2px solid var(--ink)}
-.more summary{cursor:pointer;padding:16px 0;font-weight:600;font-size:18px}
-.more p{padding:0 0 20px;max-width:38em}
-
-footer{border-top:1px solid var(--line)}
-footer .wrap{max-width:1320px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:28px;padding-bottom:max(28px,env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
-footer a{color:var(--muted)}
-@media (max-width:360px){.paper{padding-left:18px;padding-right:18px}.paper dt{font-size:32px}.own .n{font-size:16px}}
-
-@media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  html{scroll-behavior:auto}
-}
-</style>
+<title>NetWorker: track every connection at your event</title>
+<meta name="description" content="Put a tap sticker on the badges you already use. Count every connection at your event live, then show sponsors the numbers.">
+<meta name="theme-color" content="#F2C230">
+<link rel="canonical" href="https://net-worker.ca/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://net-worker.ca/">
+<meta property="og:title" content="Track every connection. Prove it worked.">
+<meta property="og:description" content="Tap stickers for the badges you already use. Count connections live, then show sponsors the numbers.">
+<meta property="og:image" content="https://net-worker.ca/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo-wide.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Archivo Wide;src:url(/fonts/archivo-wide.woff2) format("woff2");font-weight:600 900;font-display:swap}@font-face{font-family:Plex;src:url(/fonts/plex-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:Plex;src:url(/fonts/plex-600.woff2) format("woff2");font-weight:600;font-display:swap}@font-face{font-family:Archivo Fallback;src:local("Arial Black"),local("Arial Bold"),local("Arial");size-adjust:118%;ascent-override:78%;descent-override:18%;line-gap-override:0%}@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}:root{--sticker:#F2C230;--sticker-lo:#DDAA12;--ink:#14201A;--felt:#0C3F2C;--felt-lo:#08301F;--paper:#FFFFFF;--stock:#EEF1EC;--muted:#4E5B54;--line:#D0D7D0;--connect:#1F7A55;--display:"Archivo Wide","Archivo Fallback",Arial,sans-serif;--body:"Plex",system-ui,-apple-system,"Segoe UI",sans-serif;--gut:max(clamp(20px,4vw,64px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}html{background:var(--sticker);scroll-behavior:smooth;-webkit-text-size-adjust:100%}.still{scroll-behavior:auto}body{margin:0;background:var(--stock);color:var(--ink);font:400 18px/1.5 var(--body);overflow-x:clip}img,video,canvas,svg{max-width:100%}a{color:inherit}p,h1,h2,h3,dl,dd,ol,ul{margin:0}h1,h2,h3{font-family:var(--display);font-weight:900;letter-spacing:-.035em;line-height:.94;text-wrap:balance}h2{font-size:clamp(36px,6.2vw,104px)}button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:6px}.btn:focus-visible{outline-color:var(--ink);border-radius:14px}.room .btn:focus-visible{outline-color:#fff}.top.pill .btn:focus-visible{outline-offset:-6px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.skip{position:fixed;left:12px;top:-80px;background:var(--ink);color:var(--stock);padding:10px 14px;border-radius:10px;z-index:60}.skip:focus{top:12px}.sec{padding:clamp(80px,11vw,168px) var(--gut)}.say{font-size:clamp(18px,1.55vw,23px);line-height:1.45;max-width:26em;text-wrap:pretty}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 24px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 17px/1.2 var(--body);text-decoration:none;cursor:pointer;transition:transform .14s var(--out),background-color .14s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.btn:active{transform:scale(.97)}.btn.solid{background:var(--ink);color:#fff}.btn.sticker{background:var(--sticker);border-color:var(--sticker)}.btn.sm{white-space:nowrap;min-height:44px;padding:8px 18px;font-size:16px;border-radius:12px}@media(hover:hover){.btn:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}.btn.solid:hover{background:#2b3d33}.btn.sticker:hover{background:#ffd24a}}.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;height:72px;margin-bottom:-72px;padding:0 var(--gut);pointer-events:none;color:var(--ink)}.top>*{pointer-events:auto}.logo{display:flex;align-items:center;gap:10px;font:850 22px/1 var(--display);letter-spacing:-.02em;text-decoration:none;min-height:44px}.logo i{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--sticker);display:grid;place-items:center}.logo svg{width:20px;height:20px}.top nav{display:flex;align-items:center;gap:8px;margin-left:auto;font-weight:600;font-size:16px}.top nav a:not(.btn){text-decoration:none;padding:10px 12px}.sound{width:44px;height:44px;border:0;background:none;padding:10px;border-radius:12px;cursor:pointer}.sound .on,.sound[aria-pressed=true] .off{display:none}.sound[aria-pressed=true] .on{display:inline}.tally{background:var(--sticker);color:var(--ink);border-radius:99px;padding:7px 14px;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap}.tally b{font:900 16px/1 var(--display);font-variant-numeric:tabular-nums}.end a{padding:11px 0;margin:-11px 0}.end{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:28px var(--gut) max(28px,env(safe-area-inset-bottom,0px));font-size:15px;background:var(--ink);color:#c9d2cc}.top:before{content:"";position:absolute;z-index:-1;left:50%;top:10px;bottom:10px;width:min(440px,calc(100% - 24px));transform:translate(-50%) scaleX(.94);border-radius:18px;background:var(--ink);opacity:0;transition:opacity .2s,transform .45s var(--out)}.top.pill{transition:width .45s var(--out);color:#fff;justify-content:space-between;width:min(400px,calc(100% - 24px));margin-left:auto;margin-right:auto;padding:0 6px 0 9px;gap:10px}.top.pill:before{left:0;width:100%;opacity:1;transform:none}.top.pill .logo{font-size:0;gap:0}.top.pill .logo i{background:var(--sticker);color:var(--ink)}.top.pill nav a:not(.btn){display:none}.top.pill .btn.solid{background:var(--sticker);border-color:var(--sticker);color:var(--ink);min-height:40px}.top.pill .tally{background:none;color:#fff;padding:0}.top:not(.pill) .tally{display:none}@media(max-width:640px){.top:not(.pill) .sound{display:none}.top.pill nav{gap:0}.top{height:64px;margin-bottom:-64px;gap:10px}.logo{font-size:19px}.top nav a:not(.btn){display:none}.tally{font-size:14px}.top .btn.sm{padding:8px 14px;font-size:15px}}.top.pill:has(.tally[hidden]){width:310px}@media(min-width:1000px){.top.pill{margin-right:var(--gut)}.top.pill:before{box-shadow:0 0 0 3px var(--stock)}}@media(max-width:359px){.logo{font-size:0;gap:0}}@media print{.skip,.top,.film,.hero canvas,.hero-phone{display:none!important}main>section{min-height:0!important;height:auto!important;break-inside:avoid;padding-top:24px!important;padding-bottom:24px!important}}.top:not(.pill) .pause{display:none}@media(max-width:640px){.top.pill .tally{font-size:15px;padding:0}.top.pill .sound{width:40px;padding:9px}.top.pill .btn.sm{padding:8px 13px}.top.pill{gap:8px}}@media(max-width:385px){.top.pill .sound:not(.pause){display:none}}@media(max-width:340px){.top.pill .sound{display:none}}.hero{--room:calc((var(--bx) - var(--bw)*.5 - 4vw)/7.25);--fs:min(7.5vw,var(--room),14.2svh,152px);--bw:min(21.5vw,35.5svh,390px);--bx:min(70.3vw,96vw - 356px);--by:17svh;position:relative;height:100svh;min-height:620px;max-height:1100px;background:var(--sticker);overflow:clip}.hero-copy{position:relative;z-index:1;height:100%;padding:clamp(100px,15svh,170px) var(--gut) clamp(36px,6svh,64px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;pointer-events:none}.hero-copy a{pointer-events:auto}.hero h1{position:relative;font-size:var(--fs);line-height:.93;letter-spacing:-.04em;margin-left:-.04em;width:max-content}.hero h1>span{display:block}.hero h1.lifted>span:not(.hero-letters){color:transparent}.hero-letters{position:absolute;inset:0;white-space:pre}.hero-letters i{position:absolute;left:0;top:0;font-style:normal;will-change:transform}.hero-lede{font-size:clamp(18px,1.6vw,24px);line-height:1.42;max-width:25em;width:min(100%,46vw);text-wrap:pretty}.hero-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(18px,3svh,30px)}.hero-ctas .btn:not(.solid){background:var(--sticker)}.hero-status{margin-top:16px;font-size:16px;line-height:1.4;min-height:1.4em}.hero-badge{position:absolute;z-index:3;left:calc(var(--bx) - var(--bw)/2);top:var(--by);width:var(--bw);height:calc(var(--bw)*1.4);pointer-events:none}.hero-still{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(-2px 3px 2px rgb(40 24 0/.3)) drop-shadow(-34px 30px 22px rgb(40 24 0/.34))}.hs-w{font-family:var(--display);letter-spacing:-.022em}.hs-n{font-size:50.5px;font-weight:900;letter-spacing:-2px}.hs-p{font-family:var(--body)}.gl:not(.failed-hero) .hero:not(.plain) .hero-still{visibility:hidden}html:not(.gl) .hero-grab,.failed-hero .hero-grab,.hero.plain .hero-grab{display:none}html:not(.js) .hero-status{visibility:hidden}.hero-gl{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}.hero-under{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.hero.plain :is(.hero-gl,.hero-under){display:none}.hero-stage{position:absolute;inset:0;z-index:4;pointer-events:none}.hero-hit{position:absolute;left:calc(var(--bx) - var(--bw)/2);top:var(--by);width:var(--bw);height:calc(var(--bw)*1.4);border-radius:calc(var(--bw)*.066);transform-origin:0 0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.hero.live .hero-hit{left:0;top:0;pointer-events:auto;cursor:grab;touch-action:pan-y pinch-zoom}.hero.live.held .hero-hit,.hero.live.held .hero-tap{cursor:grabbing}.hero-tap{position:absolute;left:11.3%;top:70.7%;width:30.7%;aspect-ratio:1;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;touch-action:pan-y pinch-zoom}.hero-tap:focus-visible{outline:4px solid var(--ink);outline-offset:3px;border-radius:50%}.hero.flipped .hero-tap{pointer-events:none}html:not(.js) .hero-tap{display:none}.still .hero-phone,.still .hero-sheet{transition:none!important}.hero-phone{--pw:calc(var(--bw)*.89);position:absolute;z-index:2;left:calc(var(--bx) + var(--bw)*.385);top:max(var(--by) + var(--bw)*.74,min(100svh,1100px) - var(--bw)*1.66);font-size:calc(var(--pw)/18.6);width:18.6em;height:38.2em;border-radius:3.35em;rotate:7deg;padding:.92em;transition:translate .7s var(--out);background:linear-gradient(98deg,#3a2e12 0,#6e6a5c .9%,#b9b9af 1.9%,#6a6e68 3.2%,#2a2f2b 5% 94%,#7d817a 96%,#f4f4ec 98.2%,#a7a89f 99.2%,#54430f);box-shadow:inset 0 0 0 .1em #ffffff1f,inset 0 .2em .1em -.04em #fffc,inset 0 0 0 .1em #00000040,-.3em .4em .5em #28180066,-2.2em 2.3em 2.9em #2818005c,-4.6em 5em 6em #2818002e}.hero-phone:before,.hero-phone:after{content:"";position:absolute;z-index:-1;left:calc(100% - .06em);top:10.5em;width:.24em;height:5.2em;border-radius:0 .14em .14em 0;background:linear-gradient(90deg,#4a4f4a,#d8d8cf 60%,#5c605a)}.hero-phone:after{left:-.16em;top:8.4em;height:3.2em;border-radius:.14em 0 0 .14em;background:linear-gradient(270deg,#1b201d,#8d918a);box-shadow:0 4.3em #565b56}.hero-screen{position:relative;height:calc(100% + .84em);margin:-.42em;border:.5em solid #050806;border-radius:2.95em;overflow:hidden;background:#0b1410;color:#fff;line-height:1.35}.hero-screen:before{content:"";position:absolute;z-index:2;left:50%;top:.75em;width:5.3em;height:1.5em;margin-left:-2.65em;border-radius:1em;background:#000}.hero-screen:after{content:"";position:absolute;z-index:3;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(211deg,rgb(255 255 255/.16) 0,rgb(255 255 255/.045) 26%,transparent 31%)}.hero-idle{position:absolute;inset:0;padding:9.2em 1.9em 0 3.3em;display:grid;gap:1.5em;align-content:start}.hero-idle svg{width:4.4em;height:4.4em;color:var(--sticker);margin-left:-.8em}.hero-idle p{font-size:max(1.2em,15px);line-height:1.36;font-weight:600}.hero-screen .hero-card{position:absolute;inset:0;background:var(--stock);color:var(--ink);padding:3.5em 1.3em 0 2.7em}.hero-card{display:grid;gap:.85em;align-content:start;font-size:max(1em,13px);line-height:1.36}.hero-card p{margin:0}.hero-ok{display:flex;gap:.6em;align-items:flex-start;font-weight:600;color:#14573b}.hero-ok svg{flex:none;width:1.5em;height:1.5em;padding:.2em;border-radius:50%;background:var(--connect);color:#fff}.hero-who{display:grid;gap:.7em}.hero-who img{width:5.4em;height:5.4em;border-radius:1.3em;object-fit:cover;display:block;background:var(--sticker)}.hero-name{font:900 1.62em/1 var(--display);letter-spacing:-.035em;margin-bottom:.25em!important}.hero-card b{display:block;font-weight:600}.hero-book{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;transition:transform .14s var(--out),background-color .14s}.hero-book:active{transform:scale(.97)}@media(hover:hover){.hero-book:hover{background:#2b3d33}}.hero-li{display:flex;align-items:center;justify-content:center;min-height:44px;margin:-.6em 0 -.4em;font-weight:600;text-underline-offset:.2em}.hero-sheet{display:none}@media(max-width:999px),(max-height:560px){.hero-phone{display:none}.hero-sheet{display:block;position:fixed;z-index:50;left:max(8px,calc(50% - 230px));right:max(8px,calc(50% - 230px));bottom:max(8px,env(safe-area-inset-bottom,0px));padding:20px;border-radius:26px;background:#fff;color:var(--ink);box-shadow:0 -2px 6px #2818001f,0 -18px 60px #28180057;translate:0 calc(100% + 60px);transition:translate .28s var(--out);visibility:hidden}.hero-sheet.open{translate:0 0;visibility:visible;transition:translate .46s var(--out)}.hero-sheet .hero-card{font-size:16px;gap:12px}.hero-sheet .hero-ok{padding-right:48px;min-height:28px;align-items:center}.hero-sheet .hero-who{grid-template-columns:auto 1fr;align-items:center;gap:14px}.hero-sheet .hero-who img{width:76px;height:76px;border-radius:20px}.hero-sheet .hero-book{min-height:50px}.hero-sheet .hero-li{margin:-8px 0 -12px}.hero-close{position:absolute;z-index:1;right:10px;top:10px;width:48px;height:48px;padding:13px;border:0;border-radius:50%;background:none;cursor:pointer}}@media(min-width:1000px)and (min-height:561px)and (max-height:800px){.hero{--fs:min(7.5vw,var(--room),13.2svh)}.hero-copy{padding-top:clamp(84px,14svh,120px);padding-bottom:clamp(18px,4svh,40px);gap:16px}.hero-lede{font-size:clamp(17px,2.75svh,21px)}.hero-ctas{margin-top:14px}.hero-status{margin-top:10px}.hero-idle{padding-top:7.5em}}@media(min-width:1000px)and (max-width:1250px),(min-width:1000px)and (max-height:800px){.hero-phone .hero-card{gap:.7em;font-size:max(1em,12px)}.hero-phone .hero-who{grid-template-columns:auto 1fr;align-items:center}.hero-phone .hero-who img{width:3.7em;height:3.7em;border-radius:1em}.hero-phone .hero-name{font-size:1.35em}}@media(max-width:699px)and (orientation:portrait){.hero{--fs:min(10.3vw,6svh,64px);--bw:min(58vw,40svh - 108px,320px);--bx:56.5%;--by:max(66px,8.8svh);min-height:560px}.hero-copy{justify-content:flex-end;gap:clamp(8px,1.7svh,16px);padding-top:0;padding-bottom:max(clamp(10px,2svh,22px),env(safe-area-inset-bottom,0px))}.hero h1{line-height:.92}.hero-lede{width:auto;font-size:clamp(16px,2.08svh,18px);line-height:1.38}.hero-ctas{flex-wrap:nowrap;gap:10px;margin-top:clamp(10px,1.7svh,18px)}.hero-ctas .btn{flex:1;padding:10px 8px;white-space:nowrap;font-size:16px;min-height:50px}.hero-status{margin-top:clamp(6px,1.2svh,12px);font-size:15px;min-height:2.8em;text-wrap:balance}}@media(min-width:700px)and (max-width:999px)and (orientation:portrait){.hero{--fs:min(10vw,7.8svh);--bw:min(33vw,22.5svh);--bx:47%;--by:8svh}.hero-copy{justify-content:flex-end}.hero-lede{width:auto;font-size:21px}}@media(max-height:560px){.hero{--by:84px;--bw:min(27vw,52svh,230px);--bx:85%;--fs:min(6.5vw,11.3svh);min-height:340px}.hero-copy{padding-top:68px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));gap:8px}.hero-more{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;align-items:center;width:min(68vw,100%)}.hero-lede{grid-column:1/-1;width:auto;max-width:none;font-size:clamp(15px,4.1svh,17px);line-height:1.34}.hero-ctas{margin:0;flex-wrap:nowrap}.hero-ctas .btn{min-height:44px;padding:8px 16px;font-size:16px;white-space:nowrap}.hero-status{margin:0;font-size:14px;line-height:1.3;text-wrap:balance}.hero-sheet{max-height:calc(100svh - 16px);overflow:auto}}@media print{.hero-badge,.hero-stage,.hero-sheet,.hero-ctas,.hero-status,.hero-letters{display:none!important}.hero-copy{padding:0;height:auto}.hero h1,.hero h1.lifted>span{color:var(--ink)!important}.hero h1{font-size:54pt}.hero-lede{width:auto}}.stickers{--u:min(100cqw/1440,100svh/890,1.5px);--e:calc(100cqw - 1440*var(--u));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .12 0 0 0 0 .1 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");container-type:inline-size;position:relative;isolation:isolate;overflow:clip;background:var(--stock)}.stickers .defs{position:absolute}.stickers .light{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(112deg,transparent 21%,#fff 25%,#fff 38%,transparent 42%,transparent 45%,#fff 49%,#fff 62%,transparent 67%),linear-gradient(100deg,#dfe5de,#e4e9e2 60%,#d9e0d9);-webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent 88%);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent 88%);opacity:.72}.stickers .light:after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.1}.stickers .head{padding:max(76px,100*var(--u)) var(--gut) 0;position:relative}.stickers h2{max-width:10.5em;font-size:max(38px,89*var(--u))}.stickers .say{margin-top:calc(23*var(--u))}.stickers .desk{position:relative;width:100%;--tall:566;height:calc(var(--tall)*var(--u));margin:0 auto}.stickers .sheet{--d:112;--g:24;--x:70;--y:30;--r:-5;position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));display:grid;grid-template-columns:repeat(2,calc(var(--d)*var(--u)));gap:calc(var(--g)*var(--u));padding:calc(var(--g)*1.35*var(--u)) calc(var(--g)*1.2*var(--u));transform:rotate(calc(var(--r)*1deg));z-index:1}.stickers .paper,.stickers .paper:before,.stickers .paper:after,.stickers .sheet:before{position:absolute;inset:0;border-radius:calc(7*var(--u))}.stickers .paper{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'%3E%3Cg fill='none' stroke='%23A9B9B0' stroke-opacity='.42' stroke-width='1.3' stroke-linecap='round'%3E%3Cg id='a' transform='translate(3 2) scale(.7)'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/g%3E%3Cuse href='%23a' x='23' y='23'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(46*var(--u)),#fbfcf9;box-shadow:0 0 0 1px #14201a0d,0 1px 1px #14201a38,calc(3*var(--u)) calc(5*var(--u)) calc(8*var(--u)) #14201a21}.stickers .paper:before{content:"";inset:3% 0 0 5%;z-index:-1;background:#14201a;opacity:.3;filter:blur(calc(15*var(--u)));transform:translate(calc(9*var(--u)),calc(19*var(--u))) rotate(1.6deg)}.stickers .paper:after{content:"";background:linear-gradient(118deg,#fff0 30%,#ffffffd9 38% 47%,#fff0 49% 52%,#ffffff8c 53%,#fff0 60%),linear-gradient(135deg,#14201a00 84%,#14201a1a 93%,#ffffffb3 97%);box-shadow:inset 0 0 0 calc(1*var(--u)) #fff}.stickers .sheet:before{content:"";background:#f2f5f0;transform:translate(calc(9*var(--u)),calc(5*var(--u))) rotate(3.1deg);box-shadow:0 1px 1px #14201a33,calc(8*var(--u)) calc(15*var(--u)) calc(22*var(--u)) #14201a33}.stickers .slot{position:relative;display:block;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 calc(1.2*var(--u)) #5c6e656b,0 calc(1.2*var(--u)) 0 calc(1.6*var(--u)) #fff,inset 0 calc(1.5*var(--u)) calc(2*var(--u)) #5c6e6533}.stickers .slot svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 1px 1.5px #14201a59}.stickers.live .slot svg{visibility:hidden}.stickers .badge{--k:calc(var(--u)*var(--w)/var(--b));position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));width:calc(var(--b)*var(--k));height:calc(var(--h)*var(--k));padding:0;border:0;background:none;border-radius:calc(var(--c)*var(--k));transform:rotate(calc(var(--r)*1deg));text-align:left;color:var(--ink);cursor:pointer;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.stickers .badge:focus-visible{outline-color:var(--ink);outline-offset:5px;border-radius:calc(var(--c)*var(--k))}.stickers .body{position:absolute;inset:0;border-radius:inherit}.stickers .body>*,.stickers .card>*{position:absolute}.stickers .n{font:900 calc(44*var(--k))/.94 var(--display);letter-spacing:-.035em}.stickers .gloss{inset:0;border-radius:inherit;pointer-events:none}.stickers .badge:after{content:"";position:absolute;left:calc(var(--sx)*1%);top:calc(var(--sy)*1%);width:calc(var(--sd)*var(--u));height:calc(var(--sd)*var(--u));margin:calc(var(--sd)*var(--u)/-2) 0 0 calc(var(--sd)*var(--u)/-2);border-radius:50%;border:max(1.5px,calc(2.5*var(--u))) dashed currentColor;opacity:0;transform:scale(.9);transition:opacity .18s,transform .25s var(--out);pointer-events:none}.stickers.holding .badge[aria-pressed=false]:after,.stickers .badge[aria-pressed=false]:focus-visible:after{opacity:.5;transform:none}@media(hover:hover){.stickers.live .badge[aria-pressed=false]:hover:after{opacity:.5;transform:none}}.stickers .hello{--b:372;--h:264;--c:18;--w:372;--x:438;--y:6;--f:.3;--r:-5;--sx:79;--sy:64;--sd:112;z-index:4}.stickers .hello .body{background:#fdfcf8;box-shadow:0 0 0 .5px #14201a1f,0 1px 1.5px #14201a47,calc(2*var(--k)) calc(5*var(--k)) calc(9*var(--k)) #14201a24}.stickers .hello .body:before{content:"";position:absolute;inset:8% 1% 0 6%;z-index:-1;border-radius:inherit;background:#14201a;opacity:.34;filter:blur(calc(13*var(--k)));transform:translate(calc(6*var(--k)),calc(17*var(--k))) rotate(1.4deg)}.stickers .print{inset:calc(8*var(--k));border-radius:calc(12*var(--k));background:#c6352b;color:#fff;text-align:center;padding-top:calc(13*var(--k))}.stickers .print b{display:block;font:900 calc(50*var(--k))/.92 var(--display);letter-spacing:.005em}.stickers .print span{display:block;font:600 calc(19*var(--k))/1.1 var(--body);margin-top:calc(3*var(--k))}.stickers .field{left:calc(6*var(--k));right:calc(6*var(--k));top:calc(98*var(--k));bottom:calc(30*var(--k));background:#fdfcf8}.stickers .hand{left:calc(24*var(--k));top:calc(101*var(--k));width:calc(212*var(--k));overflow:visible;mix-blend-mode:multiply}.stickers .hello .gloss{background:var(--grain);opacity:.2;mix-blend-mode:multiply}.stickers .hello .gloss:after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:1;background:linear-gradient(128deg,#ffffff4d,#fff0 30%,#14201a00 62%,#14201a29)}.stickers .conf{--b:320;--h:486;--c:22;--w:320;--x:1040;--y:-124;--f:1;--r:6;--sx:69;--sy:80;--sd:112;z-index:2}.stickers .conf .body{background:linear-gradient(135deg,#ffffff9e,#e2ebe766 40%,#ffffff57);box-shadow:inset 0 0 0 calc(1.5*var(--k)) #fffffff2,inset 0 0 0 calc(2.5*var(--k)) #14201a29,inset 0 0 0 calc(8*var(--k)) #ffffff4d,0 0 0 .5px #14201a33,0 1px 2px #14201a42,calc(3*var(--k)) calc(6*var(--k)) calc(10*var(--k)) #14201a21,calc(14*var(--k)) calc(28*var(--k)) calc(38*var(--k)) #14201a33}.stickers .conf .body:before{content:"";position:absolute;left:calc(9*var(--k));right:calc(9*var(--k));top:calc(66*var(--k));height:calc(2*var(--k));background:#14201a21;box-shadow:0 calc(2*var(--k)) 0 #ffffffe6}.stickers .card{inset:calc(74*var(--k)) calc(17*var(--k)) calc(17*var(--k));background:#fff;border-radius:calc(5*var(--k));overflow:hidden;box-shadow:0 1px 2px #14201a4d,calc(2*var(--k)) calc(3*var(--k)) calc(5*var(--k)) #14201a29}.stickers .band{inset:0 0 auto;height:calc(106*var(--k));background:#2447a5;color:#fff;font:800 calc(27*var(--k))/1.02 var(--display);letter-spacing:-.025em;padding:calc(24*var(--k)) calc(20*var(--k))}.stickers .band svg{position:absolute;inset:0;width:100%;height:100%}.stickers .conf .n{left:calc(19*var(--k));top:calc(130*var(--k));font-size:calc(51*var(--k))}.stickers .r{font:400 calc(21*var(--k))/1.2 var(--body)}.stickers .conf .r{left:calc(21*var(--k));top:calc(236*var(--k));color:var(--muted)}.stickers .hole{left:50%;top:calc(24*var(--k));width:calc(74*var(--k));height:calc(19*var(--k));margin-left:calc(-37*var(--k));border-radius:99px;background:#d8dfd8;box-shadow:inset calc(1*var(--k)) calc(3*var(--k)) calc(4*var(--k)) #14201a57,0 0 0 calc(1.5*var(--k)) #ffffffe6,0 0 0 calc(2.5*var(--k)) #14201a24}.stickers .conf .gloss{background:linear-gradient(116deg,transparent 22%,rgba(255,255,255,.34) 22.6%,rgba(255,255,255,.2) 37%,transparent 37.6%,transparent 41%,rgba(255,255,255,.24) 41.6%,rgba(255,255,255,.14) 46%,transparent 46.6%),linear-gradient(180deg,rgba(255,255,255,.4),transparent 3%,transparent 97%,rgba(20,32,26,.07));box-shadow:inset calc(2*var(--k)) calc(2*var(--k)) calc(3*var(--k)) #ffffffe6,inset calc(-2*var(--k)) calc(-2*var(--k)) calc(4*var(--k)) #14201a24}.stickers .corp{--b:380;--h:240;--c:15;--w:380;--x:780;--y:276;--f:.68;--r:8;--sx:83;--sy:73;--sd:112;color:#fff;z-index:3}.stickers .corp .body{background:#1a2320;box-shadow:inset 0 0 0 calc(1.5*var(--k)) #0d1311,inset 0 0 0 calc(4.5*var(--k)) #ffffff21,0 0 0 calc(.8*var(--k)) #78867fe6,0 1.5px 1px #14201a80,calc(3*var(--k)) calc(6*var(--k)) calc(9*var(--k)) #14201a38,calc(10*var(--k)) calc(22*var(--k)) calc(30*var(--k)) #14201a38}.stickers .face{left:calc(22*var(--k));top:calc(24*var(--k));width:calc(108*var(--k));border-radius:calc(5*var(--k));box-shadow:0 0 0 calc(2*var(--k)) #ffffffe6}.stickers .corp .n{left:calc(150*var(--k));top:calc(24*var(--k));font-size:calc(42*var(--k))}.stickers .corp .r{left:calc(152*var(--k));top:calc(105*var(--k));color:#c7d2cc;font-size:calc(17.5*var(--k))}.stickers .stripe{left:0;right:0;bottom:calc(20*var(--k));height:calc(26*var(--k));background:#d9542b}.stickers .bars{left:calc(22*var(--k));bottom:calc(20*var(--k));width:calc(108*var(--k));height:calc(26*var(--k));background:#fff repeating-linear-gradient(90deg,#14201a 0 calc(1.5*var(--k)),transparent 0 calc(4*var(--k)),#14201a 0 calc(7*var(--k)),transparent 0 calc(8.5*var(--k)),#14201a 0 calc(9.5*var(--k)),transparent 0 calc(13*var(--k)))}.stickers .corp .gloss{background:linear-gradient(122deg,rgba(255,255,255,.2),rgba(255,255,255,.09) 34%,transparent 34.5%,transparent 40%,rgba(255,255,255,.08) 40.5%,rgba(255,255,255,.03) 52%,transparent 52.5%)}.stickers .strap{--b:320;--w:320;--x:1040;--y:-124;--f:1;--k:calc(var(--u)*var(--w)/var(--b));position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));width:calc(320*var(--k));height:calc(100*var(--k));transform:rotate(6deg);transform-origin:50% 243%;overflow:visible;pointer-events:none;z-index:3;max-width:none}.stickers .pen{position:absolute;left:calc(448*var(--u) + .3*var(--e));top:calc(428*var(--u));width:calc(330*var(--u));transform:rotate(-13deg);filter:drop-shadow(calc(3*var(--u)) calc(4*var(--u)) calc(2*var(--u)) rgba(20,32,26,.35)) drop-shadow(calc(8*var(--u)) calc(16*var(--u)) calc(12*var(--u)) rgba(20,32,26,.22));overflow:visible;z-index:1}.stickers .play{position:absolute;left:0;pointer-events:none;z-index:7;max-width:none}.stickers .grab{position:absolute;border-radius:50%;z-index:8;cursor:grab;touch-action:none;touch-action:pan-down pinch-zoom;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stickers.holding,.stickers.holding .grab,.stickers.holding .badge{cursor:grabbing}.stickers .foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:28px clamp(28px,4vw,72px);align-items:start;padding:clamp(28px,3.5vw,56px) var(--gut) clamp(72px,8vw,128px)}.stickers .status{font:900 clamp(24px,2.3vw,38px)/1.04 var(--display);letter-spacing:-.03em;min-height:2.1em;max-width:13em;text-wrap:balance}html:not(.js) .stickers .status{visibility:hidden}.stickers .again{min-height:44px;margin:2px -10px -10px;padding:8px 10px;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:2px;cursor:pointer;touch-action:manipulation}.stickers .again[hidden]{display:block!important;visibility:hidden}.stickers .facts{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,2.5vw,44px);color:var(--muted);line-height:1.4}.stickers .facts b{display:block;font:800 clamp(17px,1.35vw,22px)/1.12 var(--display);letter-spacing:-.02em;color:var(--ink);margin-bottom:6px;text-wrap:balance}@container (max-width:900px){.stickers .head{padding-top:88px}.stickers h2{font-size:clamp(36px,6.2vw,56px)}.stickers .say{margin-top:16px}.stickers .desk{--u:min(100cqw/768,100svh/520);--e:0px;--tall:562;width:calc(768*var(--u));margin-top:34px}.stickers .desk .pen{display:none}.stickers .desk .sheet{--d:88;--g:20;--x:30;--y:22}.stickers .desk .badge{--sd:88}.stickers .desk .hello{--w:296;--x:290;--y:0}.stickers .desk .conf,.stickers .desk .strap{--w:228;--x:529;--y:122}.stickers .desk .corp{--w:284;--x:276;--y:350;--r:4}.stickers .foot{grid-template-columns:1fr}.stickers .status{min-height:0}}@container (max-width:599px){.stickers .desk{--u:calc(100cqw/390);--tall:612;width:100%;margin-top:30px}.stickers .desk .sheet{--d:74;--g:14;--x:8;--y:6;--r:-2.5;grid-template-columns:repeat(4,calc(var(--d)*var(--u)))}.stickers .sheet .slot:nth-of-type(n+5){display:none}.stickers .desk .badge{--sd:74}.stickers .desk .hello{--w:244;--x:12;--y:136;--r:-6}.stickers .desk .conf{--w:196;--x:192;--y:248;--r:5}.stickers .desk .strap{--w:196;--x:192;--y:248;transform:rotate(5deg)}.stickers .desk .corp{--w:232;--x:-18;--y:447;--r:-5;--sx:80}.stickers .facts{grid-template-columns:1fr;gap:0}.stickers .facts li{padding:14px 0;border-top:1px solid var(--line)}.stickers .facts b{font-size:18px;margin-bottom:2px}.stickers .foot{gap:22px}}@media(forced-colors:active){.stickers .light,.stickers .gloss,.stickers .strap,.stickers .pen{display:none}.stickers .body,.stickers .paper{outline:1px solid CanvasText}.stickers .hand{fill:CanvasText;fill-opacity:1;mix-blend-mode:normal}}.room{position:relative;height:100svh;min-height:600px;max-height:1080px;overflow:hidden;isolation:isolate;color:#fff;background:var(--felt) radial-gradient(75% 80% at 50% 56%,var(--felt) 35%,var(--felt-lo) 100%)}.room-stage{position:absolute;inset:0;touch-action:pan-y pinch-zoom;cursor:default;outline:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}.room-stage:focus-visible:after{content:"";position:absolute;inset:8px;border:3px solid #fff;border-radius:14px;pointer-events:none}.room-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.room:not([data-ready]) .room-canvas{visibility:hidden}.room-intro{position:absolute;left:var(--gut);top:clamp(88px,11.5svh,124px);pointer-events:none}.room-intro h2{max-width:7.6em}.room-intro .say{width:fit-content;margin-top:clamp(12px,1.4vw,20px);font-weight:600}.room-tap,.js:not(.gl) .room-move,.flat .room-move{display:none}.js:not(.gl) .room-tap,.flat .room-tap{display:inline}@media(hover:none){.room-move{display:none}.room-tap{display:inline}}.room-total{position:absolute;left:var(--gut);right:var(--gut);top:50%;transform:translateY(-35%);font-weight:600}.room-n{display:block;color:var(--sticker);font:900 min(34vw,38svh)/.85 var(--display);letter-spacing:-.05em}.js:not(.failed-room) .room-total{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}html:not(.js) .room :is(.say,.room-tag,.room-shake,.room-stage),.failed-room .room :is(.say,.room-tag,.room-shake,.room-stage){display:none}.room-desk{position:absolute;left:var(--gut);right:var(--gut);bottom:max(clamp(18px,3.2svh,34px),env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:14px 24px;pointer-events:none}.room-desk>*{pointer-events:auto}.room-tag{position:relative;display:block;width:250px;padding:20px 18px 9px;border-radius:15px;background:var(--sticker);color:var(--ink);border:4px solid #fff;transform:rotate(-2deg);transform-origin:0 100%;box-shadow:16px 7px 18px -4px #02140c80,3px 2px 4px #02140c59;cursor:text;transition:transform .28s var(--out)}.room-tag:before{content:"";position:absolute;left:50%;top:8px;width:38px;height:6px;margin-left:-19px;border-radius:9px;background:var(--felt-lo)}.room-tag span{display:block;font:600 14px/1.2 var(--body)}.room-name{display:block;width:100%;height:36px;margin:0;padding:0;border:0;outline:0;background:none;font:900 26px/1 var(--display);letter-spacing:-.03em;color:var(--ink);border-radius:0;caret-color:var(--ink)}.room-name::placeholder{color:var(--ink);opacity:.7}.room-tag:focus-within{transform:rotate(0) scale(1.03);outline:3px solid #fff;outline-offset:4px}.room-shake{margin-left:auto;order:3;flex:none}.room-small{font-size:15px;line-height:1.35;color:#c6d6cc;padding-bottom:3px}@media(max-width:700px){.room-intro{top:80px}.room-intro h2{font-size:clamp(36px,11.2vw,60px)}.room-intro .say{font-size:17px;margin-top:10px}.room-desk{flex-wrap:wrap;gap:14px 12px;bottom:max(14px,env(safe-area-inset-bottom,0px))}.room-tag{box-shadow:7px 6px 12px -4px #02140c80,2px 2px 3px #02140c59;flex:1 1 150px;width:auto;min-width:0;max-width:300px;padding:18px 12px 5px}.room-name{font-size:22px}.room-shake{padding:12px 18px;order:0;margin:0 0 0 auto}.room-small{flex:1 0 100%;order:4;padding:0;font-size:14px}}@media(forced-colors:active){.room-tag{border-color:CanvasText;background:Canvas;color:CanvasText}.room-name{height:36px;border:1px solid FieldText;background:Field;color:FieldText;padding:0 6px}.room-name::placeholder{color:GrayText;opacity:1}.room-shake{border-color:ButtonBorder}}.report{position:relative;overflow:clip;background:var(--stock);padding-bottom:clamp(96px,11vw,176px)}.report .intro{display:grid;gap:22px}.report h2{max-width:13em;text-wrap:wrap}.report .say{max-width:19em}@media(min-width:1001px){.report .intro>*{grid-area:1/1}.report .say{place-self:end;margin-bottom:.1em}}.report .desk{display:grid;grid-template:"tabs sheet" auto "more sheet" 1fr/minmax(0,1fr) minmax(0,72.5%);column-gap:clamp(28px,3vw,56px);margin-top:clamp(40px,4.4vw,72px)}.report .tabs{grid-area:tabs;position:relative;display:grid;align-content:start;font-size:clamp(18px,1.95vw,40px)}.report .tabs button{padding:clamp(14px,1.4vw,28px) 0 clamp(16px,1.5vw,30px) 36px;border:0;border-top:1px solid #C3CCC4;border-radius:0;background:none;text-align:left;cursor:pointer;color:var(--muted);transition:color .2s,transform .14s var(--out);touch-action:manipulation;-webkit-tap-highlight-color:transparent}.report .tabs b{display:block;font:800 1em/1.1 var(--display);letter-spacing:-.03em}.report .tabs span{display:block;margin-top:6px;font:400 clamp(16px,1.15vw,20px)/1.35 var(--body);color:var(--muted)}.report .tabs button:active{transform:scale(.97);transform-origin:0 50%}.report .tabs button[aria-selected=true]{color:var(--ink)}.report .tabs .mark{position:absolute;left:0;top:calc(clamp(14px,1.4vw,28px) + .55em - 11px);width:22px;height:22px;border-radius:50%;background:var(--sticker);box-shadow:0 1.5px #c08f06,0 3px 4px #14201a2e;transform:translateY(var(--y,0));transition:transform .5s cubic-bezier(.3,1.45,.5,1);pointer-events:none}.report .more{grid-area:more;padding-inline:18px;white-space:nowrap;justify-self:start;align-self:start;margin-top:24px}@media(hover:hover){.report .tabs button:hover{color:var(--ink)}}.report .sheet{grid-area:sheet;position:relative;view-transition-name:report-sheet;padding:clamp(18px,3vw,48px) clamp(18px,3.4vw,56px) clamp(14px,1.7vw,26px);box-shadow:0 22px 34px -14px #14201a42,0 60px 90px -40px #14201a66}.report .sheet:before,.report .sheet:after{content:"";position:absolute;z-index:-1;inset:0;background:#fff;box-shadow:0 0 0 .5px #14201a1a,0 1px 1px #14201a29,0 3px 5px #14201a17}.report .sheet:before{z-index:-2;inset:2px -2px -4px 3px;background:#f7f8f5;transform:rotate(.34deg)}@media screen{.js:not(.still):not(.failed-report) .report .sheet{rotate:-1.7deg}.js:not(.still):not(.failed-report) .report:not(.set) dd{visibility:hidden}}.report canvas{position:absolute;left:0;top:0;max-width:none;pointer-events:none}.report .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;min-height:64px;padding-bottom:16px;border-bottom:2px solid var(--ink)}.report h3{font-size:clamp(21px,2.1vw,36px);line-height:1.05}.report .for{margin-top:4px;font-size:16px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}.report .for b{font-weight:600;color:var(--ink)}.report .stamp{flex:none;width:40px;height:40px;border-radius:50%;background:var(--sticker);display:grid;place-items:center}.report .stamp svg{width:24px;height:24px}.report .foot{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;text-wrap:balance;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--muted)}.report .key{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-weight:600}.report .key i{width:13px;height:13px;border-radius:50%;background:var(--ink)}.report .views{display:grid;grid-template-rows:minmax(0,1fr);container-type:inline-size;height:clamp(500px,36vw,680px)}.report .view{grid-area:1/1;min-width:0;min-height:0;visibility:hidden;clip-path:inset(0 0 100% 0);opacity:0;transition:opacity .14s,clip-path 0s .16s,visibility 0s .16s}.report .view.on{visibility:visible;clip-path:inset(0 -60px -10px -60px);opacity:1;transition:opacity .12s .1s,clip-path .55s .1s var(--out),visibility 0s .1s}.still .report .view,.still .report .view.on,.still .report .mark{transition:none}.report .whole{display:flex;flex-direction:column}.report .figs{display:grid;grid-template-columns:1.95fr 1fr 1fr 1fr;gap:11px clamp(12px,2.4cqi,32px);padding-top:clamp(18px,2.6cqi,32px)}.report .figs div{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:end}.report .figs dd{margin-bottom:-.076em}.report .figs dt{grid-row:2;align-self:start}.report .figs dt{font-size:clamp(15px,1.75cqi,18px);line-height:1.25;color:var(--muted)}.report .figs dd{font:900 clamp(34px,6.4cqi,76px)/.82 var(--display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}.report .figs div:first-child dd{font-size:clamp(60px,13.6cqi,160px);margin-left:-.04em}.report .plot{position:relative;flex:1;min-height:0;border-bottom:2px solid var(--ink)}.report .flat{position:absolute;inset:auto 0 0;width:100%;max-height:100%}.js:not(.failed-report) .report .flat{display:none}.report .axis{display:flex;justify-content:space-between;padding:8px 0 14px;font-size:16px;line-height:1.3;font-weight:600}.report .parts{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr)}.report .parts button{position:relative;min-width:0;padding:0;border:0;background:none;border-radius:0;outline-offset:-3px}.report .parts span{position:absolute;left:50%;bottom:calc(var(--h,0px) + 7px);transform:translate(-50%);white-space:nowrap;font:600 16px/1.2 var(--body);opacity:0}.report .parts button:is(:hover,:focus-visible,.peak) span{opacity:1}.report .yours{position:absolute;left:0;bottom:0;font:600 16px/20px var(--body);white-space:nowrap}.report .yours span{display:block}.report .plot :is(.yours,.parts){transition:opacity .2s}.report.raining .plot :is(.yours,.parts),.report .yours.aside{opacity:0}.report .yours:after{content:"";position:absolute;left:var(--stem);top:22px;height:var(--drop);border-left:2px solid var(--ink)}@media(hover:none){.report .parts button{pointer-events:none}}.report .firms ul{list-style:none;padding:0;height:100%;display:grid;grid-template-rows:repeat(7,1fr)}.report .firms li{min-height:0;display:grid;grid-template-columns:clamp(262px,34cqi,370px) minmax(0,1fr);gap:0 20px;align-items:center}.report .firms li+li{border-top:1px solid var(--line)}.report .firms b{font-weight:600;font-size:clamp(17px,2.2cqi,22px);line-height:1.2}.report .firms p{font-size:16px;line-height:1.35;color:var(--muted)}.report .firms em{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:5px;background:var(--sticker);color:var(--ink);font:600 14px/1.3 var(--body);vertical-align:2px}.report .lane{position:relative;align-self:stretch;margin:7px 0}.report .one{display:flex;flex-direction:column}.report .line{padding-top:clamp(22px,3.6cqi,44px);font:900 clamp(26px,7.4cqi,104px)/1 var(--display);letter-spacing:-.042em}.report .line span{display:block}.report .block{position:relative;flex:1;min-height:0;margin:clamp(16px,2.6cqi,30px) 0 clamp(12px,2cqi,22px)}.report .tools{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding-bottom:16px}.report select{min-height:44px;max-width:100%;padding:8px 40px 8px 16px;border:2px solid var(--ink);border-radius:12px;font:600 16px/1.2 var(--body);color:var(--ink);cursor:pointer;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2314201A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.500-4.500'/%3E%3C/svg%3E") no-repeat right 14px center/12px}.report .tools .btn{min-width:150px}html:not(.js) .report .tabs,.failed-report .report .tabs{visibility:hidden}@media(max-width:1000px){.report .more{margin-top:0}.report .tabs span{display:none}.report .desk{grid-template:"tabs" auto "sheet" auto "more" auto/minmax(0,1fr);row-gap:28px}.report .tabs{grid-template-columns:1fr 1fr 1.16fr;border:2px solid var(--ink);border-radius:14px;padding:3px}.report .tabs button{position:relative;min-height:46px;padding:4px 2px;text-align:center;border:0;color:var(--ink)}.report .tabs b{font:600 clamp(13px,3.75vw,18px)/1.15 var(--body);letter-spacing:-.01em}.report .tabs button:active{transform-origin:50% 50%}.report .tabs .mark{left:0;top:3px;bottom:3px;width:var(--w,33%);height:auto;border-radius:9px;box-shadow:none;transform:translate(var(--x,3px));transition:transform .32s var(--out),width .32s var(--out)}.report .views{height:clamp(500px,66vw,620px)}}@media(max-width:640px){.report .say{max-width:none}.report .sheet{margin:0 -8px}.report .head{min-height:56px;padding-bottom:12px}.report .stamp{width:36px;height:36px}.report .views{height:620px}.report .figs{grid-template-columns:1fr 1fr;gap:9px 14px}.report .figs div:nth-child(n+3){padding-top:14px}.report .figs dd,.report .figs div:first-child dd{font-size:clamp(44px,17cqi,62px)}.report .axis{padding-bottom:12px}.report .yours,.report .parts span,.report .axis{font-size:15px}.report .firms li{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:0;padding-top:7px}.report .firms b{font-size:16px}.report .firms p{font-size:15px}.report .firms em{margin-left:6px;padding:1px 6px}.report .lane{margin:3px 0 6px}.report .line{font-size:clamp(24px,9.7cqi,56px);line-height:1.02}.report .tools{flex-direction:column}.report select{width:100%}.report .more{justify-self:stretch}}@media(forced-colors:active){.report .tabs button[aria-selected=true] b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}.report .tabs .mark,.report .sheet:before{display:none}.report .sheet{border:1px solid}.report .figs dt{position:relative;z-index:1}.report .firms em{border:1px solid}.report .stamp,.report .key i{forced-color-adjust:none}.report .key i{border:1.5px solid CanvasText}}.report .ink{display:none}@media print{.report .tabs,.report .more,.report .tools,.report canvas,.report .plot :is(.yours,.parts){display:none}.report .desk{display:block}.report .key{visibility:visible!important}.report .sheet{rotate:none!important;translate:none!important;box-shadow:none;border:1px solid #999;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.report .sheet:before,.report .sheet:after{display:none}.report .view.on{clip-path:none;opacity:1}.report .ink{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;font:600 16px var(--body)}.js:not(.failed-report) .report:not(.set) .flat{display:block}}.film{position:relative;scroll-margin-top:72px;background:var(--ink);color:#fff;overflow:clip;display:grid}.film>*{grid-area:1/1}.film video{display:block;width:100%;aspect-ratio:16/9;max-height:calc(100svh - 72px);object-fit:cover;background:var(--ink)}.film.on video{object-fit:contain}.playbig{place-self:end start;margin:var(--gut);display:flex;align-items:center;gap:18px;border:0;border-radius:99px;padding:10px 30px 10px 10px;background:var(--sticker);color:var(--ink);font:850 clamp(16px,1.7vw,24px)/1.1 var(--display);letter-spacing:-.02em;cursor:pointer;transition:transform .14s var(--out)}.playbig svg{width:clamp(48px,5vw,72px);height:auto;aspect-ratio:1;border-radius:50%;background:var(--ink);color:var(--sticker);padding:12px;transition:transform .3s var(--out)}@media(hover:hover){.playbig:hover svg{transform:scale(1.08)}}.playbig:active{transform:scale(.98)}.playbig:focus-visible{outline-color:#fff;border-radius:99px}.film.on .playbig,.film.gone .playbig,.film.gone video,.film .missing{display:none}.film.gone .missing{display:block;padding:90px var(--gut);text-align:center}html:not(.js) .playbig{display:none}@media(max-width:640px){.film .playbig{grid-area:auto;place-self:stretch;margin:0;border-radius:0;padding:14px var(--gut);font-size:18px}.playbig svg{width:44px;padding:10px}}.price{position:relative;isolation:isolate;overflow:clip;min-height:clamp(780px,100svh,1180px);display:grid;grid-template-columns:minmax(0,clamp(420px,41vw,760px));align-content:center;gap:clamp(22px,3.4vh,40px) 0;padding-block:96px 72px;--thumb:64px}.price-crowd{position:absolute;inset:0;z-index:-1;width:100%;height:100%;max-width:none;pointer-events:none}.price h2{font-size:clamp(36px,5.7vw,104px);max-width:7em}.price .say{margin-top:18px;max-width:21em}.price-total{display:flex;height:.8em;font:900 clamp(80px,9.3vw,174px)/.8 var(--display);letter-spacing:-.055em;margin-left:-.04em}.price-for{font:850 clamp(20px,1.8vw,30px)/1.2 var(--display);letter-spacing:-.025em;margin-top:clamp(14px,2vh,22px)}.price-for b{font-weight:inherit;font-variant-numeric:tabular-nums}.price-each{margin-top:4px;max-width:24em;color:var(--muted);font-size:16px;line-height:1.4}.price-reel{display:block;width:var(--fig);height:.8em;overflow-x:visible;overflow-y:clip;transition:width .35s var(--out),opacity .2s}.price-reel i{display:block;font-style:normal;text-align:center;width:var(--fig);transform:translateY(calc(var(--d)*-10%));transition:transform .35s var(--out)}.price-reel i span{display:block;height:.96em;line-height:.8em}.price-reel.comma{width:var(--comma,.36em);text-indent:.02em;overflow:visible}.price-reel.off{width:0;opacity:0}.still .price-reel,.still .price-reel i{transition:none}.price input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:72px;margin:0;background:none;cursor:grab;touch-action:pan-y pinch-zoom;--at:calc(var(--thumb)/2 + var(--p,.324)*(100% - var(--thumb)));border-radius:36px;-webkit-tap-highlight-color:transparent}.price input:active{cursor:grabbing}.price input::-webkit-slider-runnable-track{height:22px;border-radius:11px;background:linear-gradient(90deg,var(--ink) var(--at),#C3CCC4 var(--at));box-shadow:inset 0 2px 3px #14201a38}.price input::-moz-range-track{height:22px;border-radius:11px;background:linear-gradient(90deg,var(--ink) var(--at),#C3CCC4 var(--at));box-shadow:inset 0 2px 3px #14201a38}.price input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc(11px - var(--thumb)/2);border:0;border-radius:50%;background:var(--sticker) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314201A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/svg%3E") 50% 50%/54% no-repeat;box-shadow:inset 0 0 0 1.5px #fff6,inset 0 -2px 2px #a0730059,0 1px 2px #14201a66,0 7px 12px -3px #14201a6b;transition:transform .14s var(--out),box-shadow .2s var(--out)}.price input::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border:0;border-radius:50%;background:var(--sticker) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314201A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/svg%3E") 50% 50%/54% no-repeat;box-shadow:inset 0 0 0 1.5px #fff6,inset 0 -2px 2px #a0730059,0 1px 2px #14201a66,0 7px 12px -3px #14201a6b;transition:transform .14s var(--out),box-shadow .2s var(--out)}@media(hover:hover){.price input:hover::-webkit-slider-thumb{transform:rotate(-8deg)}.price input:hover::-moz-range-thumb{transform:rotate(-8deg)}}.price input:active::-webkit-slider-thumb{transform:scale(.95) rotate(var(--lean,0deg));box-shadow:inset 0 0 0 1.5px #fff6,inset 0 -2px 2px #a0730059,0 1px 2px #14201a80,0 2px 4px #14201a59}.price input:active::-moz-range-thumb{transform:scale(.95) rotate(var(--lean,0deg))}.price input:focus-visible{outline-offset:0}.price-try{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 22px}.price-try button{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:#dce2db;font-weight:600;font-size:16px;cursor:pointer;transition:transform .14s var(--out),background-color .14s;touch-action:manipulation}.price-try button:active{transform:scale(.97)}.price-try button[aria-pressed=true]{background:var(--ink);color:#fff}@media(hover:hover){.price-try button:not([aria-pressed=true]):hover{background:#cfd7cf}}.price-plain{list-style:none;padding:0;margin:0 0 22px;font-weight:600;line-height:1.7}.js:not(.failed-price) .price-plain,html:not(.js) .price input,html:not(.js) .price-try,.failed-price .price input,.failed-price .price-try{display:none}@media(max-width:860px)and (orientation:portrait),(max-width:560px){.price{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:stretch;gap:20px 0;min-height:clamp(740px,100svh,1100px);padding-block:76px 28px;--thumb:58px}.price h2{font-size:clamp(30px,9.4vw,72px);max-width:none}.price .say{margin-top:10px;font-size:clamp(17px,2.6vw,21px);line-height:1.35}.price-total{font-size:clamp(54px,20vw,146px)}.price-for{margin-top:12px}.price-each{font-size:15px;line-height:1.35}.price-pick{align-self:end}.price input{height:62px}.price-try{gap:8px;margin:4px 0 12px}.price-try button{flex:1;padding:8px 6px;font-size:15px;white-space:nowrap}.price .btn{width:100%}}@media(max-height:520px)and (orientation:landscape){.price{min-height:0;gap:16px 0;padding-block:72px 32px}.price h2{font-size:34px;max-width:none}.price-total{font-size:88px}.price .say{margin-top:8px;font-size:17px}}@media(forced-colors:active){.price input{appearance:auto;-webkit-appearance:auto}}.contact{background:var(--sticker);padding:clamp(80px,11vw,168px) var(--gut);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:64px clamp(40px,7vw,120px)}.contact h2{font-size:clamp(38px,9.7vw,210px);grid-column:1/-1}.contact .ask{grid-column:1/-1}.contact .say{margin-top:28px}.contact .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}.contact .addr{margin-top:18px}.contact .addr button{border:0;background:none;padding:10px 0;margin-left:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.contact .who{display:flex;gap:20px;align-items:center;align-self:start;order:2}.contact .who img{width:96px;height:96px;border-radius:50%;object-fit:cover}.contact .who b{display:block;font:850 22px/1.2 var(--display);letter-spacing:-.02em;margin-bottom:4px}.more{border-top:2px solid var(--ink)}.more details{border-bottom:2px solid var(--ink)}.more summary{list-style:none;cursor:pointer;padding:18px 40px 18px 0;font:850 clamp(18px,1.6vw,23px)/1.2 var(--display);letter-spacing:-.02em;position:relative}.more summary::-webkit-details-marker{display:none}.more summary:after{content:"";position:absolute;right:6px;top:50%;width:11px;height:11px;margin-top:-8px;border-right:3px solid;border-bottom:3px solid;transform:rotate(45deg);transition:transform .25s var(--out)}.more details[open] summary:after{transform:translateY(5px) rotate(225deg)}.more p{padding:0 0 22px;max-width:36em}@media(max-width:460px){.contact .addr button{display:block;margin:0}.contact .go .btn{width:100%}}@media(max-width:860px){.contact{grid-template-columns:minmax(0,1fr);gap:48px}.contact .who{order:0}}@media(hover:none){.contact .webmail{display:none}}</style>
+<script>
+// Decide before the first paint whether the moving version can run, so nothing flashes.
+(function(d){
+  var ok = false, r = matchMedia('(prefers-reduced-motion: reduce)').matches, c = navigator.connection;
+  try { var g = d.createElement('canvas').getContext('webgl2'); ok = !!g; g && g.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {}
+  d.documentElement.className = 'js' + (r ? ' still' : '') + ((ok = ok && !r && !(c && c.saveData)) ? ' gl' : '');
+  if (ok) ["/home/c/hero-DCYPKAN2.js","/home/c/hero-badge-L7BFOPTD.js","/home/c/chunk-KL6NZOBD.js"].forEach(function(u){ var l = d.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.fetchPriority = 'low'; d.head.appendChild(l); });
+})(document);
+</script>
+<script type="module" src="/home/main.js" onerror="document.documentElement.className=''"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="#main" aria-label="NetWorker, back to top"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#14201A" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
-    <nav aria-label="Main">
-      <a href="#room">Try it</a>
-      <a href="#video">Film</a>
-      <a href="#pricing">Price</a>
-      <a class="btn solid sm" href="#contact">Book a demo</a>
-    </nav>
-  </div>
+<header class="top" id="top">
+  <a class="logo" href="#main" aria-label="NetWorker, back to top"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></i>NetWorker</a>
+  <p class="tally" id="tally" hidden>You met <b id="tally-n">0</b></p>
+  <nav aria-label="Main">
+    <button class="sound" id="sound" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 10l5 5M21 10l-5 5"/></svg><span class="vh">Sound</span></button>
+    <button class="sound pause" id="pause" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="off" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="on" d="M8 5v14l11-7z"/></svg><span class="vh">Pause motion</span></button>
+    <a href="#pricing">Price</a>
+    <a class="btn solid sm" href="#contact">Book a demo</a>
+  </nav>
 </header>
 
 <main id="main">
-
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap">
-      <div>
-        <h1 id="hero-title"><span>Track every</span><span>connection.</span><span>Prove it</span><span>worked.</span></h1>
-        <p class="lede">A tap sticker goes on each badge you already use. Guests tap it with their phones to connect, and you get the numbers to show sponsors. For events small to large.</p>
-        <div class="ctas">
-          <a class="btn solid" href="#contact">Book a demo</a>
-          <a class="btn" href="#video"><span class="play" aria-hidden="true"></span>Watch the film</a>
-        </div>
-      </div>
-
-      <div class="demo" id="demo">
-        <div class="lanyard">
-          <svg class="strap" viewBox="0 0 160 84" aria-hidden="true"><path d="M8 0 L72 80 M152 0 L88 80" stroke="#14201A" stroke-width="16" stroke-linecap="butt" fill="none"/></svg>
-          <div class="clip" aria-hidden="true"></div>
-          <div class="badge">
-            <p class="ev">NetWorker</p>
-            <p class="nm">Omar Ibrahim</p>
-            <p class="rl">Founder, NetWorker</p>
-            <div class="bottom">
-              <span class="qr" id="qr" aria-hidden="true"></span>
-              <button class="tapbtn" id="tap" type="button" aria-label="Tap Omar’s badge" aria-describedby="demo-status">
-                <span class="ring" aria-hidden="true"></span><span class="ring r2" aria-hidden="true"></span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>
-              </button>
-            </div>
-            <span class="tapcue" id="cue" aria-hidden="true">Tap the sticker</span>
-          </div>
-        </div>
-        <div class="phone" aria-label="Your phone">
-          <div class="screen" id="screen">
-            <div class="bar"><b>NetWorker</b></div>
-            <div class="idle">
-              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="14" y="6" width="20" height="36" rx="4"/><path d="M38 18a8 8 0 0 1 0 12M42 14a14 14 0 0 1 0 20"/></svg>
-              <p>Hold your phone to someone's badge sticker. Their profile opens here.</p>
-            </div>
-          </div>
-        </div>
-        <p class="demo-status" id="demo-status" role="status" aria-live="polite">Tap the yellow sticker to connect with our founder.</p>
+  <section class="hero" data-part="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title"><span>Track every </span><span>connection. </span><span>Prove it </span><span>worked.</span></h1>
+      <div class="hero-more">
+        <p class="hero-lede">For networking events, small to large. Put our stickers on the badges you already use. Guests tap a badge to connect, and you get the numbers to show sponsors.</p>
+        <p class="hero-ctas"><a class="btn solid" href="#contact">Book a demo</a><a class="btn" href="#video">Watch the film</a></p>
+        <p class="hero-status" role="status">Tap the yellow sticker<span class="hero-grab">, or grab the badge and swing it</span>.</p>
       </div>
     </div>
-  </section>
 
-  <section class="room" id="room" aria-labelledby="room-title">
-    <div class="say">
-      <h2 id="room-title">Throw a badge. Watch it count.</h2>
-      <p>A sample room. Each pair counts once.</p>
+    <!-- The still badge: what you see without WebGL or with reduced motion. Its box is also where the 3D one comes to rest. -->
+    <div class="hero-badge">
+      <svg class="hero-still" viewBox="-150 -210 300 420" aria-hidden="true">
+        <defs>
+          <linearGradient id="hs-metal" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6C716C"/><stop offset=".18" stop-color="#F6F6F1"/><stop offset=".42" stop-color="#A3A7A1"/><stop offset=".6" stop-color="#4B504B"/><stop offset=".8" stop-color="#D9DAD3"/><stop offset="1" stop-color="#7C6A33"/></linearGradient>
+          <linearGradient id="hs-gloss" x1="1" x2=".45" y1="0" y2=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".62" stop-color="#fff" stop-opacity=".55"/><stop offset=".63" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="hs-stick" x1="1" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFE07A"/><stop offset=".45" stop-color="#F2C230"/><stop offset="1" stop-color="#E5B320"/></linearGradient>
+          <filter id="hs-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.500"/></filter>
+          <mask id="hs-slot"><path d="M-400-1400h800v2000h-800z" fill="#fff"/><rect x="-26" y="-198" width="52" height="13" rx="6.500" fill="#000"/></mask>
+        </defs>
+        <g class="hs-cast">
+          <path d="M-228-900L0-272M228-900L0-272" stroke="#101A15" stroke-width="27"/>
+          <path d="M-228-900L0-272M228-900L0-272" stroke="#25332C" stroke-width="24" stroke-dasharray="1.200 1.800"/>
+          <g class="hs-w" fill="#F2C230" font-size="16.500" font-weight="850"><text transform="translate(-15.900 -332) rotate(-110)">NetWorker</text><text transform="translate(26.400 -328.400) rotate(-70)">NetWorker</text></g>
+          <g mask="url(#hs-slot)">
+            <rect x="-150" y="-210" width="300" height="420" rx="20" fill="#FFE375" fill-opacity=".62"/>
+            <rect x="-149" y="-209" width="298" height="418" rx="19" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>
+            <rect x="-138" y="-174" width="276" height="372" rx="9" fill="#F7F7F4"/>
+          </g>
+          <g fill="#14201A">
+            <text class="hs-w" x="-116" y="-134" font-size="17" font-weight="850">NetWorker</text>
+            <text class="hs-w hs-n" x="-118" y="-70">Omar</text>
+            <text class="hs-w hs-n" x="-118" y="-22">Ibrahim</text>
+            <text class="hs-p" x="-116" y="12" font-size="18">Founder, NetWorker</text>
+            <path class="hero-qr" transform="translate(40 98) scale(3.710)" d="M0 0h9v1h-9zM12 0h1v1h-1zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h3v1h-3zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h2v1h-2zM11 3h4v1h-4zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h2v1h-2zM9 4h1v1h-1zM13 4h2v1h-2zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h3v1h-3zM12 5h3v1h-3zM20 5h1v1h-1zM0 6h9v1h-9zM10 6h11v1h-11zM1 7h1v1h-1zM8 7h1v1h-1zM11 7h3v1h-3zM15 7h1v1h-1zM18 7h1v1h-1zM1 8h2v1h-2zM6 8h1v1h-1zM8 8h2v1h-2zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h3v1h-3zM20 8h1v1h-1zM0 9h3v1h-3zM4 9h4v1h-4zM10 9h2v1h-2zM15 9h1v1h-1zM19 9h2v1h-2zM0 10h2v1h-2zM5 10h1v1h-1zM7 10h1v1h-1zM10 10h3v1h-3zM19 10h1v1h-1zM1 11h4v1h-4zM7 11h1v1h-1zM9 11h1v1h-1zM12 11h2v1h-2zM16 11h5v1h-5zM1 12h2v1h-2zM5 12h1v1h-1zM10 12h1v1h-1zM12 12h2v1h-2zM16 12h1v1h-1zM18 12h3v1h-3zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h6v1h-6zM18 13h1v1h-1zM0 14h10v1h-10zM11 14h3v1h-3zM17 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM15 15h2v1h-2zM18 15h2v1h-2zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h3v1h-3zM10 16h1v1h-1zM13 16h1v1h-1zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM9 17h5v1h-5zM15 17h3v1h-3zM20 17h1v1h-1zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h2v1h-2zM10 18h3v1h-3zM14 18h1v1h-1zM17 18h3v1h-3zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM12 19h2v1h-2zM15 19h1v1h-1zM18 19h2v1h-2zM0 20h8v1h-8zM10 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1z"/>
+          </g>
+          <circle cx="-74" cy="138" r="45" fill="#14201A" fill-opacity=".42" filter="url(#hs-blur)"/>
+          <circle cx="-70" cy="133" r="46" fill="url(#hs-stick)"/>
+          <g transform="translate(-101 104) scale(2.420)" fill="none" stroke="#14201A" stroke-width="2.500" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></g>
+          <path d="M-138-165q0-9 9-9h258q9 0 9 9v170z" fill="url(#hs-gloss)" fill-opacity=".5"/>
+          <rect x="-13" y="-238" width="26" height="54" rx="13" fill="none" stroke="#4F544F" stroke-width="8"/><rect x="-13" y="-238" width="26" height="54" rx="13" fill="none" stroke="url(#hs-metal)" stroke-width="6.500"/>
+          <rect x="-11" y="-254" width="22" height="12" rx="4" fill="url(#hs-metal)"/>
+          <rect x="-22" y="-283" width="44" height="26" rx="5" fill="url(#hs-metal)" stroke="#7D817B"/>
+        </g>
+      </svg>
     </div>
-    <div class="total" aria-hidden="true"><b id="rcount">12</b></div>
-    <canvas id="floor" role="img" aria-label="Name badges drifting around a dark room. When two touch, a line joins them and the number of connections goes up."></canvas>
-    <div class="foot"><p><b id="rcount2">12</b> connections tracked</p><button class="btn yellow shake" id="shake" type="button">Shake the room</button></div>
-  </section>
 
-  <section class="sec out" aria-labelledby="report-title">
-    <div class="slot" id="slot">
-      <div class="paper" id="paper">
-        <h3>Your room, just now</h3>
-        <dl>
-          <div><dt id="p-conn">12</dt><dd>connections made</dd></div>
-          <div><dt id="p-ppl">14</dt><dd>people with a badge</dd></div>
-          <div><dt id="p-avg">1.7</dt><dd>connections per person</dd></div>
-          <div><dt id="p-three">21%</dt><dd>made 3 or more</dd></div>
-        </dl>
-        <div class="pbars" id="pbars" aria-hidden="true"></div>
-        <p class="cap">Connections over time</p>
+    <!-- Lies exactly on the badge, tilt included, so grabbing, tapping and focus use ordinary elements. -->
+    <div class="hero-stage"><div class="hero-hit"><button class="hero-tap" type="button" aria-label="Tap Omar's badge"></button></div></div>
+
+    <!-- After the sticker, so Tab goes from the tap to the profile it opens. -->
+    <div class="hero-phone" role="group" aria-label="Your phone">
+      <div class="hero-screen">
+        <div class="hero-idle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>
+          <p>Hold your phone near someone's badge. Their profile opens here.</p>
+        </div>
       </div>
     </div>
-    <div class="words">
-      <h2 id="report-title">Then hand sponsors the proof.</h2>
-      <p class="say">After your event you get a report like this one, plus a summary for each company in the room. Totals only, never who met whom.</p>
-      <a class="btn solid" style="margin-top:28px" href="/sample-report">See a sample report</a>
-    </div>
+
+    <div class="hero-sheet" role="region" aria-label="Omar's profile" hidden><button class="hero-close" type="button" aria-label="Close Omar's profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <template>
+      <div class="hero-card">
+        <p class="hero-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span>Connected. At an event, you'd now be in each other's contacts.</span></p>
+        <div class="hero-who"><img src="/omar.jpg" alt="" width="84" height="84"><div><p class="hero-name">Omar Ibrahim</p><p>Founder, NetWorker</p></div></div>
+        <p>Computer science, University of Waterloo</p>
+        <p><b>Looking for</b> Event hosts for winter 2027 pilots</p>
+        <a class="hero-book" href="#contact">Book a demo</a>
+        <a class="hero-li" href="https://www.linkedin.com/in/omar-ibrahim-2b29a2316" target="_blank" rel="noopener">Open LinkedIn</a>
+      </div>
+    </template>
   </section>
 
-  <section class="sec stick" id="stick" aria-labelledby="stick-title">
+  <section class="stickers" id="stick" data-part="stickers" aria-labelledby="stick-title">
+    <svg class="defs" width="0" height="0" aria-hidden="true">
+      <symbol id="stk-dot" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#F2C230"/><circle cx="50" cy="50" r="49" fill="none" stroke="#14201A" stroke-opacity=".14" stroke-width="1.2"/><g transform="translate(23.5 23) scale(2.25)" fill="none" stroke="#14201A" stroke-width="2.5" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></g></symbol>
+      <filter id="stk-soft" filterUnits="userSpaceOnUse" x="0" y="-260" width="900" height="400"><feGaussianBlur stdDeviation="4"/></filter>
+      <linearGradient id="stk-steel" x1="0" x2="1"><stop offset="0" stop-color="#7E8884"/><stop offset=".18" stop-color="#F6F8F6"/><stop offset=".42" stop-color="#B4BCB8"/><stop offset=".72" stop-color="#6D7673"/><stop offset="1" stop-color="#C9D0CC"/></linearGradient>
+      <linearGradient id="stk-barrel" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B4441"/><stop offset=".2" stop-color="#6F7A76"/><stop offset=".32" stop-color="#2A322F"/><stop offset=".8" stop-color="#0E1412"/><stop offset="1" stop-color="#27302C"/></linearGradient>
+      <linearGradient id="stk-band" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#D9DDD9"/><stop offset=".22" stop-color="#fff"/><stop offset=".6" stop-color="#D3D8D3"/><stop offset="1" stop-color="#8F9893"/></linearGradient>
+    </svg>
+    <div class="light" aria-hidden="true"></div>
     <div class="head">
       <h2 id="stick-title">Works with your current badges.</h2>
-      <p class="say" style="margin:0">Go ahead, put a sticker on each one.</p>
+      <p class="say">Peel a sticker. Put one on each.</p>
     </div>
-    <div class="yours" id="yours">
-      <button class="own hello" type="button" aria-label="Put a sticker on the paper name tag"><span class="hi"><b>HELLO</b>my name is</span><span class="in"><span class="n">Priya</span></span></button>
-      <button class="own conf" type="button" aria-label="Put a sticker on the conference badge"><span class="top-band">Your conference</span><span class="in"><span class="n">Daniel Osei</span><span class="r">Analyst</span></span></button>
-      <button class="own corp" type="button" aria-label="Put a sticker on the plastic company badge"><span class="in"><span class="n">Mei Tanaka</span><span class="r">Robotics engineer</span></span></button>
+    <div class="desk">
+      <svg class="pen" viewBox="0 0 380 44" aria-hidden="true"><rect x="4" y="3" width="372" height="38" rx="10" fill="url(#stk-barrel)"/><rect x="142" y="3" width="150" height="38" fill="url(#stk-band)"/><path d="M142 3v38M292 3v38" stroke="#0A0F0D" stroke-opacity=".5"/><path d="M12 14h126M300 14h66" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M150 3v38M284 3v38" stroke="#14201A" stroke-opacity=".22" stroke-width="1.5"/><path d="M40 31h84a5 5 0 0 1 0 10H52z" fill="#1A221F"/></svg>
+      <div class="sheet" aria-hidden="true"><b class="paper"></b>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+        <i class="slot"><svg viewBox="0 0 100 100"><use href="#stk-dot"/></svg></i>
+      </div>
+      <button class="badge hello" type="button" aria-pressed="false" aria-label="Put a sticker on Priya's paper name tag"><span class="body">
+        <span class="print"><b>HELLO</b><span>my name is</span></span><span class="field"></span>
+        <svg class="hand" viewBox="-4 0 262 156" fill="#15161C" fill-opacity=".9" aria-hidden="true"><path d="M20.2 12.6Q19.8 17.7 19.5 21.5Q19.2 25.3 18.8 29.4Q18.5 33.6 18.3 36.8Q18.1 40.1 17.9 43.7Q17.6 47.3 17.3 50.9Q17 54.5 16.6 58Q16.2 61.5 15.6 64.9Q15.1 68.2 14.4 71.5Q13.8 74.9 13.1 78.1Q12.5 81.4 11.9 84.4Q11.3 87.4 10.8 91.2Q10.3 95 10.1 98.5Q9.9 101.9 9.9 104.2L9.8 106.6A4.2 4.2 0 0 0 18.2 107.4Q19 102.8 19.5 99.4Q19.9 96.1 20.3 92.3Q20.7 88.6 21 85.7Q21.3 82.7 21.7 79.5Q22.1 76.2 22.5 72.8Q22.9 69.4 23.4 66Q23.8 62.5 24.3 59Q24.7 55.4 25.2 51.8Q25.6 48.1 26.1 44.5Q26.6 41 27 37.7Q27.5 34.4 28 30.3Q28.5 26.2 28.9 22.4Q29.3 18.6 29.5 16L29.8 13.4A4.8 4.8 0 0 0 20.2 12.6Z"/><path d="M9.8 28.4Q13.8 24.9 16.8 22.6Q19.7 20.3 22.7 18.6Q25.7 16.8 29 15.8Q32.2 14.7 35.8 14Q39.3 13.4 42.5 13.3Q45.6 13.2 48.4 13.8Q51.3 14.3 53.9 15.5Q56.5 16.6 58.2 18Q59.9 19.4 60.7 21.2Q61.5 23 61.8 25.5Q62 27.9 61.6 30.3Q61.2 32.7 59.8 35.2Q58.5 37.7 56.3 40.4Q54.1 43.1 51.7 45.3Q49.3 47.5 46.7 49Q44 50.6 40.9 51.8Q37.8 53 35 54Q32.2 54.9 28.4 55.4Q24.5 56 21.8 56.1L19 56.1A3.9 3.9 0 0 0 19 63.9Q25.1 64 29.5 63.6Q33.8 63.1 37.2 62.2Q40.6 61.3 44.2 60Q47.8 58.6 51.3 56.6Q54.7 54.5 57.6 51.7Q60.5 48.9 63 45.6Q65.5 42.3 67.2 38.8Q68.8 35.3 69.4 31.7Q70 28.1 69.6 24.5Q69.2 21 67.7 17.8Q66.1 14.6 63.5 12.2Q60.8 9.8 57.3 8.2Q53.9 6.5 50.1 5.7Q46.4 4.8 42.4 4.9Q38.4 4.9 34.2 5.7Q30.1 6.5 26.2 7.9Q22.3 9.2 18.7 11.3Q15 13.4 11.8 15.8Q8.6 18.3 6.4 19.9L4.2 21.6A4.4 4.4 0 0 0 9.8 28.4Z"/><path d="M72.4 60.1Q72.9 66 72.9 69.9Q72.9 73.7 72.4 77.6Q71.9 81.5 71.2 85.5Q70.6 89.5 70.1 93.6Q69.6 97.7 69.6 100.7L69.6 103.7A4.4 4.4 0 0 0 78.4 104.3Q79.2 98.3 79.3 94.4Q79.4 90.5 79.8 86.5Q80.2 82.5 80.6 78.4Q81.1 74.3 81.2 70.1Q81.4 66 81.5 63L81.6 59.9A4.6 4.6 0 0 0 72.4 60.1Z"/><path d="M79.7 89.4Q80.7 84.7 81.5 81.4Q82.3 78.2 83.3 75.6Q84.3 72.9 86.2 70.2Q88.2 67.5 90.1 66.1Q92 64.8 94.7 65.3Q97.5 65.7 100.2 66.4L102.9 67A4.2 4.2 0 0 0 105.1 59Q98.8 57 94.4 57.1Q90 57.2 86.4 59.7Q82.9 62.2 80.3 65.6Q77.7 69.1 76.2 72.2Q74.6 75.3 73.4 78.7Q72.1 82 71.2 84.3L70.3 86.6A4.9 4.9 0 0 0 79.7 89.4Z"/><path d="M115.4 62.3Q114.8 69 114.4 73.3Q114 77.5 113.5 81.5Q113 85.5 112.9 89.6Q112.8 93.6 113.8 97.4Q114.8 101.2 117.8 104.3Q120.7 107.3 124.7 106.5Q128.6 105.7 130.9 104.1L133.1 102.4A4.0 4.0 0 0 0 128.9 95.6Q125 97.5 124.2 98.1Q123.3 98.7 123.1 97.9Q122.9 97.2 122.1 94.8Q121.2 92.4 121.2 89.3Q121.1 86.1 121.6 82.3Q122 78.5 122.7 74.3Q123.3 70.1 123.9 66.9L124.6 63.7A4.6 4.6 0 0 0 115.4 62.3Z"/><path d="M118 39Q119.3 39.9 120.1 40.7Q121 41.5 121.9 42.5Q122.7 43.4 123.6 43.8L124.4 44.3A4.2 4.2 0 0 0 129.6 37.7Q128.5 36.5 127.8 36Q127 35.5 126.7 34.9Q126.3 34.3 126.2 33.7L126 33A5.0 5.0 0 0 0 118 39Z"/><path d="M137 60.4Q136.2 67.9 136.2 72.8Q136.2 77.6 137.6 81.9Q139 86.1 141.9 89.4Q144.7 92.6 148.9 93.4Q153.1 94.1 157 92.8Q160.9 91.6 163.4 89.5Q165.8 87.5 167.8 84.9Q169.7 82.4 171.4 79.6Q173 76.8 174.2 73.3Q175.5 69.8 176.3 66.3Q177.1 62.9 173.9 62.2Q170.7 61.5 170.4 62.1Q170.1 62.7 169.7 66.7Q169.4 70.7 168.7 75Q168.1 79.4 167.5 82.7Q166.9 85.9 166.2 89.4Q165.5 92.9 164.7 96.5Q163.9 100 163 103.3Q162 106.7 160.9 110Q159.7 113.3 158.3 116.7Q157 120 155.5 123Q154 126 152.5 128.3Q151 130.6 148.9 132.7Q146.8 134.9 144.7 136.1Q142.6 137.3 141.8 137.6Q141.1 137.9 139.9 136.8Q138.7 135.8 138.2 133.9Q137.6 132 138.2 130.7Q138.8 129.5 140.5 127.1Q142.2 124.7 144.4 122.4Q146.7 120.2 148.6 118.8Q150.6 117.5 153 116.2Q155.4 114.9 158.1 113.7Q160.7 112.5 163.3 111.2Q165.9 110 169.6 108.3Q173.2 106.6 176.9 104.9Q180.5 103.2 183.1 102L185.6 100.8A4.1 4.1 0 0 0 182.4 93.2Q177.1 95.3 173.3 96.9Q169.6 98.5 165.8 100.2Q162.1 102 159.5 103.3Q156.9 104.6 154.2 105.9Q151.5 107.3 148.8 108.8Q146.1 110.4 143.7 112.1Q141.3 113.8 138.6 116.5Q135.8 119.1 133.5 122Q131.2 125 129.8 128.5Q128.4 132 129.8 136.6Q131.1 141.2 135 143.7Q138.9 146.1 142.4 145.4Q145.9 144.7 148.8 142.8Q151.7 140.9 154.3 138.1Q157 135.4 158.8 132.6Q160.6 129.8 162.3 126.6Q164 123.4 165.6 119.9Q167.2 116.4 168.6 112.8Q170 109.3 171.1 105.7Q172.1 102.1 172.9 98.3Q173.7 94.6 174.3 90.9Q174.9 87.3 175.4 83.9Q175.9 80.6 176.5 76.1Q177.1 71.6 177.5 67.4Q177.9 63.3 177.6 59.9Q177.3 56.5 173.2 58.5Q169 60.6 168.1 63.9Q167.1 67.3 166.1 70.2Q165 73.2 163.8 75.4Q162.5 77.6 161 79.8Q159.5 81.9 158.3 83.2Q157.1 84.4 154.7 85.2Q152.4 86 150.8 85.7Q149.3 85.4 148.3 83.7Q147.3 82 146.6 79.2Q145.8 76.4 145.9 72.5Q146.1 68.6 146.5 65.1L147 61.6A5.0 5.0 0 0 0 137 60.4Z"/><path d="M224.4 64.4Q218.7 59.3 214.2 57Q209.7 54.7 204.8 56Q199.8 57.2 196 60.2Q192.1 63.1 190.1 66.1Q188 69 186.5 72.4Q185.1 75.8 184.3 79.3Q183.5 82.8 183.8 86.3Q184.1 89.9 185.2 93.3Q186.3 96.7 188.4 99.5Q190.5 102.3 194.6 103.5Q198.6 104.8 202.7 103.5Q206.8 102.2 209.4 99.8Q212 97.5 214.4 94.4Q216.7 91.4 218.7 88Q220.7 84.6 222.3 80.4Q223.8 76.1 224.9 71.7Q226 67.4 226.1 66Q226.2 64.7 222.4 64.7Q218.6 64.6 218.1 68.4Q217.5 72.1 217.2 76Q216.8 79.8 216.8 83.1Q216.8 86.4 216.9 89.7Q217.1 93.1 218.1 96.4Q219.1 99.7 222.4 102.6Q225.7 105.4 230.1 106Q234.5 106.6 238.1 105.1Q241.6 103.6 244.8 101.5Q247.9 99.4 250 97.8L252.2 96.3A3.9 3.9 0 0 0 247.8 89.7Q243.4 92.3 240.5 94.1Q237.5 95.8 235.5 96.6Q233.5 97.4 231.5 97.1Q229.6 96.8 228.2 95.6Q226.9 94.3 226.4 92.9Q226 91.5 225.6 88.7Q225.3 86 225.2 83.1Q225.2 80.2 225.5 76.7Q225.8 73.1 226.4 69.4Q227 65.7 223.4 62.5Q219.8 59.3 218.7 62.3Q217.6 65.2 216.6 69.5Q215.7 73.8 214.5 77.6Q213.3 81.4 211.7 84.3Q210.2 87.2 208.3 89.9Q206.4 92.6 204.8 94.2Q203.2 95.8 200.9 96.5Q198.6 97.2 197 96.5Q195.5 95.7 194.9 94.4Q194.4 93.1 193.7 90.6Q193 88.1 192.7 85.7Q192.5 83.2 192.9 80.8Q193.3 78.3 194.4 75.6Q195.4 72.9 196.7 70.9Q197.9 68.9 200.7 66.7Q203.5 64.6 205.9 63.9Q208.3 63.3 210.7 65Q213.1 66.8 215.3 69.2L217.6 71.6A5.0 5.0 0 0 0 224.4 64.4Z"/></svg><span class="gloss"></span>
+      </span></button>
+      <button class="badge conf" type="button" aria-pressed="false" aria-label="Put a sticker on Daniel's conference badge"><span class="body">
+        <span class="card"><span class="band"><svg viewBox="0 0 280 104" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="13"><circle cx="262" cy="22" r="26"/><circle cx="262" cy="22" r="56"/><circle cx="262" cy="22" r="86"/><circle cx="262" cy="22" r="116"/></g></svg>Your<br>conference</span><span class="n">Daniel<br>Osei</span><span class="r">Analyst</span></span>
+        <span class="hole"></span><span class="gloss"></span>
+      </span></button>
+      <svg class="strap" viewBox="0 0 320 100" aria-hidden="true">
+        <g fill="none" stroke="#14201A" stroke-opacity=".17" stroke-width="30" transform="translate(9 16)" filter="url(#stk-soft)"><path d="M160-58C176-128 268-104 380-96S900-150 1600-70"/><path d="M160-58C146-160 262-172 380-160S900-60 1600-150"/></g>
+        <g fill="none"><path d="M160-58C176-128 268-104 380-96S900-150 1600-70" stroke="#07281B" stroke-width="30"/><path d="M160-58C176-128 268-104 380-96S900-150 1600-70" stroke="#0B3A28" stroke-width="25"/><path d="M160-58C176-128 268-104 380-96S900-150 1600-70" stroke="#fff" stroke-opacity=".07" stroke-width="25" stroke-dasharray="1.5 2.5"/><path d="M160-58C146-160 262-172 380-160S900-60 1600-150" stroke="#092F21" stroke-width="30"/><path d="M160-58C146-160 262-172 380-160S900-60 1600-150" stroke="#11513A" stroke-width="25"/><path d="M160-58C146-160 262-172 380-160S900-60 1600-150" stroke="#fff" stroke-opacity=".1" stroke-width="25" stroke-dasharray="1.5 2.5"/></g>
+        <g filter="url(#stk-soft)" fill="none" stroke="#14201A" stroke-opacity=".3" stroke-width="9" transform="translate(6 9)"><path d="M151-14c-12 14-13 44 0 52 9 5 20 1 21-10l1-34"/></g>
+        <path d="M151-14c-12 14-13 44 0 52 9 5 20 1 21-10l1-34" fill="none" stroke="#5F6865" stroke-width="10" stroke-linecap="round"/><path d="M151-14c-12 14-13 44 0 52 9 5 20 1 21-10l1-34" fill="none" stroke="#C4CCC8" stroke-width="6.5" stroke-linecap="round"/><path d="M149-13c-12 14-13 42 0 50" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <rect x="146" y="-34" width="30" height="22" rx="7" fill="url(#stk-steel)" stroke="#4E5753" stroke-opacity=".5"/>
+        <rect x="136" y="-76" width="50" height="42" rx="5" fill="url(#stk-steel)" stroke="#4E5753" stroke-opacity=".5"/><path d="M142-64h38M142-46h38" stroke="#4E5753" stroke-opacity=".45" stroke-width="2"/>
+      </svg>
+      <button class="badge corp" type="button" aria-pressed="false" aria-label="Put a sticker on Mei's plastic company badge"><span class="body">
+        <svg class="face" viewBox="0 0 110 138" aria-hidden="true"><rect width="110" height="138" fill="#B9C7C2"/><path d="M0 0h110v52L0 96z" fill="#C8D4CF"/><path d="M29 62C24 28 38 14 56 14s33 13 28 50c-1 12 3 20 3 27H26c0-8 4-16 3-29z" fill="#1D1A1C"/><path d="M4 138c1-25 15-31 34-36l8-4V84h20v14l8 4c19 5 32 11 33 36z" fill="#2F5D58"/><path d="M45 96V80h21v16c-3 8-18 8-21 0z" fill="#C6906F"/><path d="M36 54c0-17 8-24 20-24s20 7 20 24c0 19-9 33-20 33S36 73 36 54z" fill="#DBA684"/><path d="M34 57c0-20 9-31 23-31s21 11 21 30c-6-3-10-9-12-16-7 8-20 13-32 17z" fill="#1D1A1C"/><path d="M44 98l11 10 12-10 5 3-15 20-19-19z" fill="#F1F3EF"/></svg>
+        <span class="n">Mei<br>Tanaka</span><span class="r">Robotics engineer</span><span class="stripe"></span><span class="bars"></span><span class="gloss"></span>
+      </span></button>
     </div>
-    <p class="done" id="stuck" role="status" aria-live="polite"></p>
-    <ol class="steps" aria-label="What you do">
-      <li><b>We send the stickers.</b>Set up and tested.</li>
-      <li><b>You stick them on.</b>One per badge.</li>
-      <li><b>You get the numbers.</b>Live, then in a report.</li>
-    </ol>
+    <div class="foot">
+      <div class="tally-row"><p class="status" role="status">Three to go.</p><button class="again" type="button" hidden>Start over</button></div>
+      <ol class="facts">
+        <li><b>We send the stickers.</b> Set up and tested.</li>
+        <li><b>You stick them on.</b> One per badge.</li>
+        <li><b>You get the numbers.</b> Live, then in a report.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="room" id="room" data-part="room" aria-labelledby="room-title">
+    <div class="room-stage" role="application" tabindex="0" aria-label="The room, seen from above. You are the yellow badge. Use the arrow keys to walk up to people and say hello." aria-describedby="room-total">
+      <canvas class="room-canvas" aria-hidden="true"></canvas>
+    </div>
+    <div class="room-intro">
+      <h2 id="room-title">Watch it count live.</h2>
+      <p class="say">You're the yellow badge. <span class="room-move">Move through the room.</span><span class="room-tap">Tap someone to say hello.</span></p>
+    </div>
+    <p class="room-total" id="room-total"><b class="room-n">85</b> connections tracked. <span class="room-goal">Goal 110.</span></p>
+    <p class="vh room-live" aria-live="polite"></p>
+    <div class="room-desk">
+      <label class="room-tag"><span>Your first name</span><input class="room-name" type="text" maxlength="14" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="You"></label>
+      <button class="btn sticker room-shake" type="button">Shake the room</button>
+      <p class="room-small">A sample room. Each pair counts once.</p>
+    </div>
+  </section>
+
+  <section class="report sec" id="report" data-part="report" aria-labelledby="report-title">
+    <div class="intro">
+      <h2 id="report-title">Then hand sponsors the&nbsp;proof.</h2>
+      <p class="say">This is the room you just walked through. Every dot is one connection.</p>
+    </div>
+    <div class="desk">
+      <div class="tabs" role="tablist" aria-label="Ways to read the report">
+        <i class="mark" aria-hidden="true"></i>
+        <button type="button" role="tab" id="report-tab-0" aria-controls="report-view-0" aria-selected="true"><b>Whole event</b> <span>How busy it got, start to finish.</span></button>
+        <button type="button" role="tab" id="report-tab-1" aria-controls="report-view-1" aria-selected="false" tabindex="-1"><b>By company</b> <span>What each company got out of it.</span></button>
+        <button type="button" role="tab" id="report-tab-2" aria-controls="report-view-2" aria-selected="false" tabindex="-1"><b>For one sponsor</b> <span>A line to paste in your email.</span></button>
+      </div>
+
+      <div class="sheet">
+        <div class="head">
+          <div>
+            <h3>Your event report</h3>
+            <p class="for" hidden>Prepared for <b></b></p>
+          </div>
+          <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg></span>
+        </div>
+
+        <div class="views">
+          <div class="view whole on" id="report-view-0" role="tabpanel" aria-labelledby="report-tab-0">
+            <dl class="figs">
+              <div><dt>connections made</dt><dd data-fig="made">85</dd></div>
+              <div><dt>people with a badge</dt><dd data-fig="people">64</dd></div>
+              <div><dt>connections per person</dt><dd data-fig="per">2.7</dd></div>
+              <div><dt>made 3 or more</dt><dd data-fig="three">52%</dd></div>
+            </dl>
+            <div class="plot">
+              <!-- Shown only when scripts are off: the sample evening before anyone plays. -->
+              <svg class="flat" viewBox="0 0 860 197" aria-hidden="true"><path d="M32 185h0M54 185h0M32 163h0M118 185h0M140 185h0M118 163h0M140 163h0M118 141h0M140 141h0M204 185h0M226 185h0M204 163h0M226 163h0M204 141h0M226 141h0M204 119h0M226 119h0M204 97h0M290 185h0M312 185h0M290 163h0M312 163h0M290 141h0M312 141h0M290 119h0M312 119h0M290 97h0M312 97h0M290 75h0M312 75h0M376 185h0M398 185h0M376 163h0M398 163h0M376 141h0M398 141h0M376 119h0M398 119h0M376 97h0M398 97h0M376 75h0M398 75h0M376 53h0M398 53h0M462 185h0M484 185h0M462 163h0M484 163h0M462 141h0M484 141h0M462 119h0M484 119h0M462 97h0M484 97h0M462 75h0M484 75h0M462 53h0M484 53h0M462 31h0M484 31h0M548 185h0M570 185h0M548 163h0M570 163h0M548 141h0M570 141h0M548 119h0M570 119h0M548 97h0M570 97h0M548 75h0M570 75h0M634 185h0M656 185h0M634 163h0M656 163h0M634 141h0M656 141h0M634 119h0M720 185h0M742 185h0M720 163h0M742 163h0M806 185h0M828 185h0" fill="none" stroke="#F2C230" stroke-width="20" stroke-linecap="round"/></svg>
+              <div class="parts" role="group" aria-label="Connections from doors open to close, in ten equal parts. Use the arrow keys."></div>
+              <p class="yours" hidden><span></span></p>
+            </div>
+            <p class="axis" aria-hidden="true"><span>Doors open</span><span>Close</span></p>
+            <table class="vh"><caption>Connections in each tenth of the event, from doors open to close</caption><tbody></tbody></table>
+          </div>
+          <div class="view firms" id="report-view-1" role="tabpanel" aria-labelledby="report-tab-1" tabindex="0">
+            <ul role="list"></ul>
+          </div>
+          <div class="view one" id="report-view-2" role="tabpanel" aria-labelledby="report-tab-2">
+            <p class="line"></p>
+            <div class="block"></div>
+            <div class="tools">
+              <label><span class="vh">Sponsor</span><select></select></label>
+              <button class="btn solid sm" type="button">Copy this line</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="foot"><span>Sample names and numbers. Totals only, never who met whom.</span><span class="key" hidden><i></i><span></span></span></p>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+
+      <a class="btn more" href="/sample-report">See a full sample report</a>
+    </div>
   </section>
 
   <section class="film" id="video" aria-label="The NetWorker film">
-    <video id="nw-video" controls playsinline preload="metadata" poster="https://cdn.jsdelivr.net/gh/Omar-Ibrahim123/networker-site@main/media/networker-minute-film-poster.jpg" aria-label="A one-minute film about NetWorker, with a voiceover, music and on-screen text: a sticker goes on the badges you already use, guests tap, every connection is counted, the live screen fills up, and the host gets a report to show sponsors">
-          <source src="https://cdn.jsdelivr.net/gh/Omar-Ibrahim123/networker-site@main/media/networker-minute-film-voice.mp4" type="video/mp4">
-          <track kind="captions" src="/film.vtt" srclang="en" label="English">
-        </video>
-    <div class="missing" id="video-missing" hidden><b>The video didn't load.</b>Reload the page, or book a demo to see NetWorker live.</div>
+    <video playsinline preload="none" aria-label="A one-minute film about NetWorker, with a voiceover, music and on-screen text: a sticker goes on the badges you already use, guests tap, every connection is counted, the live screen fills up, and the host gets a report to show sponsors">
+      <source src="https://cdn.jsdelivr.net/gh/Omar-Ibrahim123/networker-site@main/media/networker-minute-film-voice.mp4" type="video/mp4">
+      <track kind="captions" src="/film.vtt" srclang="en" label="English">
+    </video>
+    <button class="playbig" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600L19 12z" fill="currentColor"/></svg><span>Watch it all in one minute</span></button>
+    <p class="missing">The film didn't load. Reload the page, or book a demo to see NetWorker live.</p>
   </section>
 
-  <section class="sec price" id="pricing" aria-labelledby="pricing-title">
-    <div>
+  <section class="price sec" id="pricing" data-part="price" aria-labelledby="pricing-title">
+    <canvas class="price-crowd" aria-hidden="true"></canvas>
+    <div class="price-words">
       <h2 id="pricing-title">Pay per person.</h2>
-      <p class="say">From small mixers to large conferences. Stickers, live screen and sponsor report included. Guests never pay.</p>
+      <p class="say">Stickers, live screen and sponsor report included. Guests never pay.</p>
     </div>
-    <div>
-      <output class="big" id="e-total" for="e-people">$750</output>
-      <input type="range" id="e-people" min="25" max="3000" step="25" value="300" aria-labelledby="e-label">
-      <label id="e-label" for="e-people">for a <span id="o-size">medium</span> event of <span id="o-people">300</span> people</label>
-      <p class="per" id="e-per">$2.50 each. Estimated pilot price in Canadian dollars.</p>
+    <div class="price-cost">
+      <p class="price-total"><span>$750</span></p>
+      <p class="price-for">for <b>300</b> people</p>
+      <p class="price-each"><span>$2.50</span> each. Estimated pilot price in Canadian dollars, $150 minimum.</p>
+    </div>
+    <div class="price-pick">
+      <input type="range" min="0" max="71" value="23" step="1" aria-label="Number of guests" aria-valuetext="300 people, $750" autocomplete="off">
+      <div class="price-try" role="group" aria-label="Example sizes"><button type="button" data-n="50">50 people</button><button type="button" data-n="150">150 people</button><button type="button" data-n="500">500 people</button></div>
+      <ul class="price-plain"><li>50 people, $150</li><li>150 people, $375</li><li>500 people, $1,250</li></ul>
+      <a class="btn solid" href="#contact">Book a demo</a>
+      <p class="vh" role="status"></p>
     </div>
   </section>
 
-  <section class="yellow" id="contact" aria-labelledby="contact-title">
-    <div class="sec">
-      <h2 id="contact-title">Try it in 15 minutes.</h2>
+  <section class="contact" id="contact" aria-labelledby="contact-title">
+    <div class="ask">
+      <h2 id="contact-title">Bring it to your next event.</h2>
+      <p class="say">Send the date and how many people. The demo takes 15 minutes.</p>
       <div class="go">
-        <a class="btn solid" href="mailto:omaribrahim8002@gmail.com?subject=NetWorker%20demo">Email Omar for a demo</a>
+        <a class="btn solid" id="mail" href="mailto:omaribrahim8002@gmail.com?subject=NetWorker%20demo">Email Omar to book a demo</a>
+        <a class="btn webmail" id="gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=omaribrahim8002@gmail.com&amp;su=NetWorker%20demo" target="_blank" rel="noopener">Write it in Gmail</a>
         <a class="btn" href="tel:+12265050439">Call 226-505-0439</a>
       </div>
-      <p class="who">omaribrahim8002@gmail.com. Omar Ibrahim, founder and computer science student at the University of Waterloo.</p>
-      <div class="more">
-        <details><summary>What do guests need?</summary><p>Just a phone. A tap opens a web page, and any phone can scan the QR code instead. Both people are saved in each other's contacts, and every guest gets an email recap.</p></details>
-        <details><summary>Who sees guest details?</summary><p>A badge shows only what its owner added. Emails go only to people they connect with, notes stay private, and any guest can ask us to delete their profile.</p></details>
-        <details><summary>What's included?</summary><p>An NFC and QR sticker for each badge, a check-in sign and setup guide, the live screen and host page, the sponsor report, per-company summaries and guest recaps. Large events get help at check-in. The minimum is $150, and winter 2027 pilots in Waterloo Region get a lower rate.</p></details>
-      </div>
+      <p class="addr"><span id="addr">omaribrahim8002@gmail.com</span> <button id="copy" type="button">Copy the address</button></p>
+    </div>
+    <div class="who"><img src="/omar.jpg" alt="Omar Ibrahim" width="96" height="96" loading="lazy"><p><b>Omar Ibrahim</b>Founder. Computer science student at the University of Waterloo.</p></div>
+    <div class="more">
+      <details><summary>What do guests need?</summary><p>Just a phone, no app. Guests tap their own badge first and add their name and email. After that, tapping someone's badge, or scanning its QR code, saves both people in each other's contacts. Every guest gets an email recap.</p></details>
+      <details><summary>Who sees guest details?</summary><p>A badge shows only what its owner added. Emails go only to people they connect with, and notes stay private. Hosts and sponsors see totals, never who met whom. Any guest can ask us to delete their profile.</p></details>
+      <details><summary>What's included?</summary><p>An NFC and QR sticker for each badge, a check-in sign and setup guide, the live screen and host page, the sponsor report, per-company summaries and guest recaps. Large events get help at check-in. The minimum is $150, and winter 2027 pilots in Waterloo Region get a lower rate.</p></details>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap"><span>NetWorker, Waterloo, Ontario</span><a href="/s/56Z3CY">Open a sample badge on your phone</a><span>&copy; 2026 NetWorker</span></div>
+<footer class="end">
+  <span>NetWorker, Waterloo, Ontario</span><a href="/s/56Z3CY">Open a sample badge on your phone</a><span>&copy; 2026 NetWorker</span>
 </footer>
-
-<script>
-(function(){
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function $(id){ return document.getElementById(id); }
-  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-
-  // Video: say so plainly if the file can't load.
-  var vid = $('nw-video');
-  function noVideo(){ $('video-missing').hidden = false; vid.hidden = true; }
-  vid.querySelector('source').addEventListener('error', noVideo);
-  vid.addEventListener('error', noVideo);
-
-  // Decorative QR-style pattern on the sample badge (not a scannable code).
-  var N = 21, seed = 11, q = '';
-  function rnd(){ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-  function finder(r, c){
-    var f = [[0,0],[0,14],[14,0]];
-    for (var i = 0; i < 3; i++){ var y = r - f[i][0], x = c - f[i][1];
-      if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4)) ? 1 : 0; }
-    return -1;
-  }
-  for (var r = 0; r < N; r++) for (var c = 0; c < N; c++){ var f = finder(r, c); q += '<i' + ((f === -1 ? rnd() > .52 : f === 1) ? ' class="on"' : '') + '></i>'; }
-  $('qr').innerHTML = q;
-
-  // Tap demo: Omar's own badge. Tapping it shows the profile card the real app shows.
-  var OMAR = { n:'Omar Ibrahim', i:'OI', photo:'/omar.jpg', bg:'#F2C230', h:'Founder', o:'NetWorker', school:'Computer science, University of Waterloo',
-    l:'Event hosts for winter 2027 pilots', li:'https://www.linkedin.com/in/omar-ibrahim-2b29a2316' };
-  var busy = false, taps = 0;
-  var demo = $('demo'), screen = $('screen'), status = $('demo-status'), tap = $('tap');
-  function showPhone(p){
-    screen.classList.remove('fresh'); void screen.offsetWidth; if (!reduce) screen.classList.add('fresh');
-    screen.innerHTML = '<div class="bar"><b>NetWorker</b></div>' +
-      '<div class="ok">Connected. You\u2019re now in each other\u2019s contacts.</div>' +
-      '<div class="pcard"><div class="band"></div><div class="in">' +
-        '<div class="who"><span class="face" style="background:' + p.bg + '">' + esc(p.i) + '<img src="' + esc(p.photo) + '" alt="" width="48" height="48"></span><div><div class="pn">' + esc(p.n) + '</div><div class="ph">' + esc(p.h) + ', ' + esc(p.o) + '</div></div></div>' +
-        '<div class="ph">' + esc(p.school) + '</div>' +
-        '<div class="lf"><small>Looking for</small>' + esc(p.l) + '</div>' +
-        '<a class="li" href="' + p.li + '" target="_blank" rel="noopener">Open LinkedIn</a>' +
-      '</div></div>' +
-      '<a class="note" href="#contact">Want NetWorker at your event? Book a 15-minute demo.<small>Tap to get in touch.</small></a>';
-    var pic = screen.querySelector('.face img'); pic.addEventListener('error', function(){ pic.remove(); });   // no photo: the initials show
-  }
-  function connect(){
-    if (busy) return; busy = true;
-    $('cue').hidden = true;
-    demo.classList.remove('tapped'); void demo.offsetWidth; demo.classList.add('tapped');
-    setTimeout(function(){
-      if (!taps) showPhone(OMAR);
-      taps++;
-      status.innerHTML = taps === 1
-        ? 'You\u2019re connected with Omar. Open his LinkedIn from the phone.'
-        : 'Already connected. Every tap after the first just opens the profile again.';
-      busy = false;
-    }, reduce ? 0 : 450);
-  }
-
-  // Hero badge on a real lanyard: grab it, swing it, let it drop. A small 3D particle simulation
-  // moves the ordinary badge element, so the text and the sticker button keep working as usual.
-  // People with reduced motion, and slow or old devices, keep the still badge.
-  var nudge = (function(){
-    var still = reduce || !window.PointerEvent || !window.ResizeObserver || !window.IntersectionObserver ||
-      (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-    if (still) return function(){};
-    status.textContent = 'Tap the yellow sticker to connect with our founder. Or grab the badge and swing it into the phone.';
-
-    var badge = demo.querySelector('.badge'), holder = demo.querySelector('.lanyard'), phone = demo.querySelector('.phone'), hero = document.querySelector('.hero');
-    var NS = 'http://www.w3.org/2000/svg';
-    function layer(cls, html){ var d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<svg xmlns="' + NS + '">' + html + '</svg>'; demo.appendChild(d); return d; }
-    var straps = layer('ropes', '<path class="r"/><path class="w"/><path class="r"/><path class="w"/>');
-    var hook = layer('hook', '<g><rect x="-5" y="6" width="10" height="25" rx="5" fill="#8C968F"/><rect x="-17" y="-9" width="34" height="19" rx="5" fill="#A9B2AC"/><rect x="-17" y="-9" width="34" height="5" rx="2.5" fill="#BCC4BF"/></g>');
-    var back = document.createElement('span'); back.className = 'backside'; back.setAttribute('aria-hidden', 'true');
-    back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg><b>NetWorker</b>';
-    var sheen = document.createElement('span'); sheen.className = 'sheen'; sheen.setAttribute('aria-hidden', 'true');
-    badge.appendChild(sheen); badge.appendChild(back);
-    demo.classList.add('swings');
-    var paths = straps.querySelectorAll('path'), hookG = hook.querySelector('g');
-
-    var DT = 1 / 240, G = 2600, P = 1100, SLOT = 14, LINK = 27, N = 9, VMAX = 2200;
-    var m = null;                      // measured layout, in .demo coordinates
-    var J, A, B, C, body, chains, L;   // J: strap joint. A, B: top corners. C: bottom middle.
-    var held = null, raf = 0, last = 0, acc = 0, calm = 0, visible = true, touching = false, armed = false, frames = 0, slow = 0;
-
-    function pt(x, y, w){ return { x:x, y:y, z:0, px:x, py:y, pz:0, w:w }; }
-    function each(f){ body.forEach(f); chains.forEach(function(c){ c.forEach(f); }); }
-
-    function measure(){
-      var bx = holder.offsetLeft + badge.offsetLeft, by = holder.offsetTop + badge.offsetTop, w = badge.offsetWidth, h = badge.offsetHeight;
-      var wide = window.matchMedia('(min-width:981px)').matches;
-      var top = wide ? hero.getBoundingClientRect().top - demo.getBoundingClientRect().top : 0;
-      var n = { bx:bx, by:by, w:w, h:h, top:top, cx:bx + w / 2, cy:by + h / 2, half:Math.min(74, w * .27),
-        px:phone.offsetLeft, py:phone.offsetTop, pw:phone.offsetWidth, ph:phone.offsetHeight,
-        sx:tap.offsetLeft + tap.offsetWidth / 2, sy:tap.offsetTop + tap.offsetHeight / 2 };
-      var fresh = !m || Math.abs(n.w - m.w) > .5 || Math.abs(n.h - m.h) > .5, dx = m ? n.cx - m.cx : 0, dy = m ? n.cy - m.cy : 0, moved = !m || dx || dy || n.top !== m.top;
-      m = n;
-      straps.style.top = top + 'px';
-      var jy = by + SLOT - LINK;
-      L = 2 * Math.hypot(m.half, jy - top);
-      if (fresh){
-        J = pt(m.cx, jy, 2); A = pt(bx, by, 1); B = pt(bx + w, by, 1); C = pt(m.cx, by + h, .5);
-        body = [J, A, B, C];
-        chains = [-1, 1].map(function(s){ var a = []; for (var i = 0; i <= N; i++) a.push(pt(m.cx + s * m.half * (1 - i / N), top - 4 + (jy - top + 4) * i / N, 1)); return a; });
-        held = null; badge.classList.remove('held');
-      } else if (moved) each(function(p){ p.x += dx; p.px += dx; p.y += dy; p.py += dy; });
-      if (fresh || moved) { draw(); wake(); }
-    }
-
-    // Keep two particles a set distance apart.
-    function link(a, b, d){
-      var x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (l - d) / l / (a.w + b.w);
-      a.x += x * k * a.w; a.y += y * k * a.w; a.z += z * k * a.w;
-      b.x -= x * k * b.w; b.y -= y * k * b.w; b.z -= z * k * b.w;
-    }
-    // Joint to the slot at the top middle of the badge.
-    function linkSlot(){
-      var t = SLOT / m.h, ka = (1 - t) / 2, x = (A.x + B.x) * ka + C.x * t - J.x, y = (A.y + B.y) * ka + C.y * t - J.y, z = (A.z + B.z) * ka + C.z * t - J.z;
-      var l = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (l - LINK) / l / (J.w + 2 * ka * ka * A.w + t * t * C.w);
-      J.x += x * k * J.w; J.y += y * k * J.w; J.z += z * k * J.w;
-      [[A, ka], [B, ka], [C, t]].forEach(function(q){ var p = q[0], s = k * q[1] * p.w; p.x -= x * s; p.y -= y * s; p.z -= z * s; });
-    }
-    // One strap runs around the neck, so the two sides share its length. It gives a little when pulled hard.
-    function strap(){
-      var ax = m.cx - m.half, bx = m.cx + m.half, y = J.y - m.top;
-      var d1 = Math.sqrt((J.x - ax) * (J.x - ax) + y * y + J.z * J.z) || 1e-6, d2 = Math.sqrt((J.x - bx) * (J.x - bx) + y * y + J.z * J.z) || 1e-6, over = d1 + d2 - L;
-      if (over <= 0) return;
-      var gx = (J.x - ax) / d1 + (J.x - bx) / d2, gy = y / d1 + y / d2, gz = J.z / d1 + J.z / d2, g2 = gx * gx + gy * gy + gz * gz;
-      var give = held ? L * .22 : 0, k = (over > give ? over - give + give * .05 : over * (held ? .05 : .12)) / Math.max(g2, .4);
-      J.x -= gx * k; J.y -= gy * k; J.z -= gz * k;
-    }
-    function basis(){
-      var x = B.x - A.x, y = B.y - A.y, z = B.z - A.z, l = Math.sqrt(x * x + y * y + z * z) || 1;
-      var ux = [x / l, y / l, z / l], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, mz = (A.z + B.z) / 2;
-      x = C.x - mx; y = C.y - my; z = C.z - mz; l = Math.sqrt(x * x + y * y + z * z) || 1;
-      var uy = [x / l, y / l, z / l];
-      return { u:ux, v:uy, n:[ux[1] * uy[2] - ux[2] * uy[1], ux[2] * uy[0] - ux[0] * uy[2], ux[0] * uy[1] - ux[1] * uy[0]] };
-    }
-
-    function step(){
-      var drag = held ? .985 : .9945, i, c, e, p;
-      function move(q, d, g){
-        var vx = (q.x - q.px) * d, vy = (q.y - q.py) * d, vz = (q.z - q.pz) * (d - .004), v = Math.sqrt(vx * vx + vy * vy + vz * vz), cap = VMAX * DT;
-        if (v > cap){ vx *= cap / v; vy *= cap / v; vz *= cap / v; }
-        q.px = q.x; q.py = q.y; q.pz = q.z; q.x += vx; q.y += vy + g; q.z += vz;
-      }
-      var sway = (C.x - C.px) / DT;
-      for (i = 0; i < 4; i++) move(body[i], drag, G * DT * DT);
-
-      // The strap untwists the badge back to face you; fast sideways swings turn it a little.
-      var b = basis(), yaw = Math.atan2(-b.u[2], b.n[2] >= 0 ? Math.abs(b.u[0]) : -Math.abs(b.u[0]));
-      var tw = -Math.sin(yaw / 2) * 95 * DT * DT * m.w * .28 + (held ? 0 : sway * .16 * DT * DT);
-      var spin = ((A.z - A.pz) - (B.z - B.pz)) * .5 * .012;
-      A.x += b.n[0] * tw; A.y += b.n[1] * tw; A.z += b.n[2] * tw - spin;
-      B.x -= b.n[0] * tw; B.y -= b.n[1] * tw; B.z -= b.n[2] * tw - spin;
-
-      var side = Math.hypot(m.w / 2, m.h);
-      for (e = 0; e < 7; e++){
-        if (held){
-          var h = held, kx = (h.tx - (A.x * h.a + B.x * h.b + C.x * h.c)) * .09, ky = (h.ty - (A.y * h.a + B.y * h.b + C.y * h.c)) * .09, kz = (h.tz - (A.z * h.a + B.z * h.b + C.z * h.c)) * .03;
-          var s = h.a * h.a * A.w + h.b * h.b * B.w + h.c * h.c * C.w;
-          [[A, h.a], [B, h.b], [C, h.c]].forEach(function(q){ var f = q[1] * q[0].w / s; q[0].x += kx * f; q[0].y += ky * f; q[0].z += kz * f; });
-        }
-        strap(); linkSlot(); link(A, B, m.w); link(A, C, side); link(B, C, side);
-      }
-
-      // The two visible sides of the strap follow the joint and go slack when the badge is lifted.
-      var d1 = Math.hypot(J.x - m.cx + m.half, J.y - m.top, J.z), d2 = Math.hypot(J.x - m.cx - m.half, J.y - m.top, J.z), len = Math.max(L, d1 + d2);
-      for (c = 0; c < 2; c++){
-        var ch = chains[c], seg = len * (c ? d2 : d1) / (d1 + d2) / N;
-        for (i = 1; i < N; i++) move(ch[i], .96, G * DT * DT);
-        for (e = 0; e < 5; e++){
-          p = ch[0]; p.x = m.cx + (c ? 1 : -1) * m.half; p.y = m.top - 4; p.z = 0; p.w = 0;
-          p = ch[N]; p.x = J.x; p.y = J.y; p.z = J.z; p.w = 0;
-          for (i = 0; i < N; i++) link(ch[i], ch[i + 1], seg);
-        }
-      }
-    }
-
-    function flat(p){ var f = P / (P - Math.min(p.z, P * .6)); return [m.cx + (p.x - m.cx) * f, m.cy + (p.y - m.cy) * f]; }
-    function slot(){ var t = SLOT / m.h, k = (1 - t) / 2; return { x:(A.x + B.x) * k + C.x * t, y:(A.y + B.y) * k + C.y * t, z:(A.z + B.z) * k + C.z * t }; }
-    function corner(b){ return [(A.x + B.x) / 2 - b.u[0] * m.w / 2, (A.y + B.y) / 2 - b.u[1] * m.w / 2, (A.z + B.z) / 2 - b.u[2] * m.w / 2]; }
-    function at(u, v){ var b = basis(), o = corner(b); return flat({ x:o[0] + b.u[0] * u + b.v[0] * v, y:o[1] + b.u[1] * u + b.v[1] * v, z:o[2] + b.u[2] * u + b.v[2] * v }); }
-    function r(n){ return Math.round(n * 1e4) / 1e4; }
-
-    function draw(resting){
-      var b = basis(), o = corner(b), j = flat(J), s = flat(slot()), ang = Math.atan2(s[1] - j[1], s[0] - j[0]) - Math.PI / 2, nx = Math.cos(ang), ny = Math.sin(ang);
-      badge.style.transform = resting
-        ? 'translate(' + Math.round(o[0] - m.bx) + 'px,' + Math.round(o[1] - m.by) + 'px)'   // sharp text at rest
-        : 'translate(' + r(m.cx - m.bx) + 'px,' + r(m.cy - m.by) + 'px) perspective(' + P + 'px) matrix3d(' +
-          [b.u[0], b.u[1], b.u[2], 0, b.v[0], b.v[1], b.v[2], 0, b.n[0], b.n[1], b.n[2], 0, o[0] - m.cx, o[1] - m.cy, o[2], 1].map(r).join(',') + ')';
-      badge.classList.toggle('flipped', b.n[2] < 0);
-      sheen.style.opacity = r(Math.min(1, Math.abs(b.n[0]) * 1.5));
-      sheen.style.transform = b.n[0] < 0 ? 'scaleX(-1)' : 'none';
-      hookG.setAttribute('transform', 'translate(' + r(j[0]) + ' ' + r(j[1]) + ') rotate(' + r(ang * 180 / Math.PI) + ')');
-      for (var c = 0; c < 2; c++){
-        var q = chains[c].map(function(p, i){ var f = flat(p), k = (c ? 1 : -1) * 8 * i / N; return [f[0] + nx * k, f[1] + ny * k - m.top]; });
-        var d = 'M' + r(q[0][0]) + ' ' + r(q[0][1]);
-        for (var i = 1; i < N; i++) d += 'Q' + r(q[i][0]) + ' ' + r(q[i][1]) + ' ' + r((q[i][0] + q[i + 1][0]) / 2) + ' ' + r((q[i][1] + q[i + 1][1]) / 2);
-        d += 'L' + r(q[N][0]) + ' ' + r(q[N][1]);
-        paths[c * 2].setAttribute('d', d); paths[c * 2 + 1].setAttribute('d', d);
-      }
-    }
-
-    // The sticker reaching the phone counts as a tap, whether the badge is held or thrown. Once per grab.
-    function reach(){
-      if (!armed && !touching) return;
-      var s = at(m.sx, m.sy), c = at(m.w / 2, m.h / 2);
-      function inside(p, pad){ return p[0] > m.px + pad && p[0] < m.px + m.pw - pad && p[1] > m.py && p[1] < m.py + m.ph; }
-      var now = inside(s, -14) || inside(c, 6);
-      if (now && !touching && armed){ armed = false; if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} connect(); }
-      touching = now;
-    }
-
-    function frame(ts){
-      raf = 0;
-      if (!m || !visible) return;
-      var dt = last ? (ts - last) / 1000 : 1 / 60; last = ts;
-      if (dt < .25){ frames++; slow += dt; if (frames === 45){ if (slow / frames > .05) return stop(); frames = slow = 0; } }
-      acc = Math.min(acc + dt, .05);
-      while (acc >= DT){ step(); acc -= DT; }
-      reach(); draw();
-      var v = 0; body.forEach(function(p){ v = Math.max(v, Math.abs(p.x - p.px), Math.abs(p.y - p.py), Math.abs(p.z - p.pz)); });
-      calm = !held && v / DT < 7 && basis().n[2] > .999 ? calm + dt : 0;
-      if (calm > .4){ last = 0; badge.style.willChange = ''; draw(true); return; }
-      raf = requestAnimationFrame(frame);
-    }
-    function wake(){ calm = 0; if (!raf && visible && m){ last = 0; badge.style.willChange = 'transform'; raf = requestAnimationFrame(frame); } }
-    // Too slow here: go back to the still badge for good.
-    function stop(){ held = null; m = null; ro.disconnect(); io2.disconnect(); demo.classList.remove('swings'); badge.classList.remove('held', 'flipped'); badge.style.transform = badge.style.willChange = ''; [straps, hook, back, sheen].forEach(function(n){ n.remove(); }); }
-
-    function local(e){ var q = demo.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }
-    function aim(p){ var f = (P - held.tz) / P; held.tx = m.cx + (p[0] - m.cx) * f; held.ty = m.cy + (p[1] - m.cy) * f; }
-    var dragged = false;
-    badge.addEventListener('pointerdown', function(e){
-      dragged = false;
-      if (!m || held || !e.isPrimary || e.button) return;
-      // Where on the tilted badge did they grab? Intersect the pointer ray with the badge.
-      var p = local(e), b = basis(), o = corner(b), X = p[0] - m.cx, Y = p[1] - m.cy;
-      var a1 = b.u[0] * P + X * b.u[2], b1 = b.v[0] * P + X * b.v[2], c1 = X * P - (o[0] - m.cx) * P - X * o[2];
-      var a2 = b.u[1] * P + Y * b.u[2], b2 = b.v[1] * P + Y * b.v[2], c2 = Y * P - (o[1] - m.cy) * P - Y * o[2], det = a1 * b2 - a2 * b1;
-      if (Math.abs(det) < 1e4) return;
-      var u = Math.max(0, Math.min(1, (c1 * b2 - c2 * b1) / det / m.w)), v = Math.max(0, Math.min(1, (a1 * c2 - a2 * c1) / det / m.h)), k = (1 - v) / 2;
-      held = { id:e.pointerId, a:k - (u - .5), b:k + (u - .5), c:v, tz:0, sx:e.clientX, sy:e.clientY, on:false };
-      held.tx = A.x * held.a + B.x * held.b + C.x * held.c; held.ty = A.y * held.a + B.y * held.b + C.y * held.c;
-      wake();
-    });
-    badge.addEventListener('pointermove', function(e){
-      if (!held || e.pointerId !== held.id) return;
-      if (!held.on){
-        if (Math.hypot(e.clientX - held.sx, e.clientY - held.sy) < 6) return;
-        held.on = dragged = armed = true; held.tz = 45; badge.classList.add('held');
-        try { badge.setPointerCapture(e.pointerId); } catch (x) {}
-      }
-      aim(local(e)); wake();
-    });
-    function drop(e){ if (held && e.pointerId === held.id){ held = null; badge.classList.remove('held'); wake(); } }
-    window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
-    badge.addEventListener('lostpointercapture', function(e){ if (e.target === badge) drop(e); });
-    badge.addEventListener('dragstart', function(e){ e.preventDefault(); });
-    // Letting go over the sticker after a drag isn't a tap.
-    badge.addEventListener('click', function(e){ if (dragged && e.detail){ e.preventDefault(); e.stopPropagation(); } dragged = false; }, true);
-
-    function push(vx, vz){ C.px -= vx * DT; C.pz -= vz * DT; A.pz += vz * .5 * DT; wake(); }
-    var ro = new ResizeObserver(function(){ if (demo.classList.contains('swings')) measure(); });
-    var io2 = new IntersectionObserver(function(en){ visible = en[en.length - 1].isIntersecting; if (visible) wake(); });
-    measure();
-    ro.observe(demo); ro.observe(badge); ro.observe(hero); io2.observe(demo);
-    // If it's on screen when the page opens, it arrives still swinging.
-    if (demo.getBoundingClientRect().top < window.innerHeight * .7) push(-330, 120);
-    return function(){ if (m) push(-300, -260); };
-  })();
-
-  tap.addEventListener('click', function(){ if (!busy) nudge(); connect(); });
-
-  // ---- The room: badges you can throw. Two that touch are connected, once per pair, like the real thing. ----
-  var data = { n:0, met:[], times:[], t:0, people:0 };
-  (function(){
-    var room = $('room'), cv = $('floor'), ctx = cv.getContext('2d'), out = $('rcount');
-    if (!ctx) return;
-    var WHO = [['Priya','Designer'],['Daniel','Analyst'],['Mei','Robotics'],['Sam','Investor'],['Aisha','Founder'],['Leo','Engineer'],['Nora','Recruiter'],['Omar','Founder'],['Grace','Marketing'],['Ravi','Data'],['Chloe','Sponsor'],['Tomas','Sales'],['Hana','Student'],['Jude','Product']];
-    var W = 0, H = 0, dpr = 1, bw = 0, bh = 0, R = 0, OFF = 0, B = [], links = [], pops = [], art = [];
-    var raf = 0, last = 0, acc = 0, seen = false, held = null, DT = 1 / 120, TOP = 0, BOT = 0;
-
-    function paint(){            // draw each badge once, then reuse the picture
-      art = B.map(function(b){
-        var c = document.createElement('canvas'), k = dpr * 1.15; c.width = Math.ceil(bw * k); c.height = Math.ceil(bh * k);
-        var g = c.getContext('2d'), s = bw / 100; g.scale(k * s, k * s);
-        var h = bh / s;
-        function box(x, y, w, hh, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-        g.fillStyle = '#fff'; box(0, 0, 100, h, 10); g.fill();
-        g.fillStyle = '#121A16'; box(38, 7, 24, 6, 3); g.fill();
-        g.fillStyle = '#14201A'; g.font = '900 22px Archivo, Arial'; g.font = '900 expanded 22px Archivo, Arial'; g.fillText(b.name, 10, 44, 82);
-        g.fillStyle = '#56625B'; g.font = '13px "IBM Plex Sans", Arial'; g.fillText(b.role, 10, 61, 82);
-        g.fillStyle = '#F2C230'; g.beginPath(); g.arc(27, h - 27, 17, 0, 7); g.fill();
-        g.strokeStyle = '#14201A'; g.lineWidth = 2.4; g.lineCap = 'round';
-        [5, 10, 15].forEach(function(r){ g.beginPath(); g.arc(18, h - 27, r, -.75, .75); g.stroke(); });
-        return c;
-      });
-    }
-    function walls(){ TOP = room.querySelector('.say').offsetHeight + 10; BOT = H - 84; }
-    function size(){
-      var w = room.clientWidth, h = room.clientHeight; if (!w || (w === W && Math.abs(h - H) < 90)) return;
-      var ow = W, oh = H; W = w; H = h; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr;
-      bw = Math.max(64, Math.min(118, W * .085)); bh = bw * 1.3; R = bw / 2; OFF = (bh - bw) / 2; walls();
-      if (!B.length){
-        var n = W < 700 ? 10 : 14, cols = W < 700 ? 3 : 5, rows = Math.ceil(n / cols), top = TOP;
-        for (var i = 0; i < n; i++) B.push({ i:i, name:WHO[i][0], role:WHO[i][1], x:W * ((i % cols) + .5 + (Math.floor(i / cols) % 2 ? .12 : -.12)) / cols, y:top + (BOT - top) * (Math.floor(i / cols) + .5) / rows, vx:0, vy:0, a:(i % 5 - 2) * .09, w:0, ph:i * 2.4, hit:0 });
-        data.people = n;
-        for (i = 0; i < n; i++) data.met.push(0);
-        // The night is already under way when you walk in.
-        [[0,1],[0,4],[1,2],[2,7],[3,8],[4,5],[4,9],[5,6],[6,1],[7,8],[8,9],[0,9]].forEach(function(p, k){ join(p[0], p[1], true); data.times.push(k * .7); });
-        data.t = 9;
-      } else B.forEach(function(b){ b.x *= W / ow; b.y *= H / oh; });
-      paint(); draw();
-    }
-    function has(i, j){ return links[i * 20 + j]; }
-    function join(i, j, quiet){
-      if (i > j){ var t = i; i = j; j = t; }
-      if (has(i, j)) return false;
-      links[i * 20 + j] = { i:i, j:j, f:quiet ? 0 : 1 }; data.n++; data.met[i]++; data.met[j]++;
-      if (!quiet){
-        data.times.push(data.t); out.textContent = $('rcount2').textContent = data.n;
-        if (!reduce){ out.classList.remove('bump'); void out.offsetWidth; out.classList.add('bump'); }
-        fill();
-      }
-      return true;
-    }
-    function centre(b, s){ return [b.x - Math.sin(b.a) * OFF * s, b.y + Math.cos(b.a) * OFF * s]; }
-    function hitImpulse(b, px, py, ix, iy){ var m = 1, I = bw * bw * .22; b.vx += ix / m; b.vy += iy / m; b.w += ((px - b.x) * iy - (py - b.y) * ix) / I; }
-    function vel(b, px, py){ return [b.vx - b.w * (py - b.y), b.vy + b.w * (px - b.x)]; }
-
-    function step(){
-      data.t += DT;
-      var i, j, b, wander = reduce ? 0 : 1;
-      for (i = 0; i < B.length; i++){
-        b = B[i]; b.ph += DT * (.5 + (i % 4) * .13);
-        b.vx += Math.cos(b.ph * 1.3 + i) * 62 * DT * wander + (W / 2 - b.x) * .03 * DT * wander;
-        b.vy += Math.sin(b.ph + i * 1.7) * 62 * DT * wander + ((TOP + BOT) / 2 - b.y) * .06 * DT * wander;
-        if (held && held.b === b){
-          var k = 1 - Math.exp(-DT * 26); var tx = (held.x - b.x) / DT * k * .55, ty = (held.y - b.y) / DT * k * .55;
-          b.vx += (tx - b.vx) * .5; b.vy += (ty - b.vy) * .5; b.w += -b.vx * .00006;
-        }
-        var v = Math.hypot(b.vx, b.vy), cap = 2300; if (v > cap){ b.vx *= cap / v; b.vy *= cap / v; }
-        var d = Math.exp(-DT * (v > 160 ? 1.1 : .45)); b.vx *= d; b.vy *= d;
-        b.w += -b.a * 26 * DT; b.w *= Math.exp(-DT * 2.4); b.w = Math.max(-5, Math.min(5, b.w));
-        b.x += b.vx * DT; b.y += b.vy * DT; b.a += b.w * DT;
-        for (var s = -1; s <= 1; s += 2){
-          var c = centre(b, s);
-          if (c[0] < R){ b.x += R - c[0]; if (b.vx < 0) b.vx *= -.75; }
-          if (c[0] > W - R){ b.x -= c[0] - W + R; if (b.vx > 0) b.vx *= -.75; }
-          if (c[1] < TOP + R){ b.y += TOP + R - c[1]; if (b.vy < 0) b.vy *= -.75; }
-          if (c[1] > BOT - R){ b.y -= c[1] - BOT + R; if (b.vy > 0) b.vy *= -.75; }
-        }
-      }
-      for (i = 0; i < B.length; i++) for (j = i + 1; j < B.length; j++){
-        var p = B[i], q = B[j]; if (Math.abs(p.x - q.x) > bh + 4 || Math.abs(p.y - q.y) > bh + 4) continue;
-        for (var s1 = -1; s1 <= 1; s1 += 2) for (var s2 = -1; s2 <= 1; s2 += 2){
-          var a = centre(p, s1), e = centre(q, s2), dx = e[0] - a[0], dy = e[1] - a[1], l = Math.hypot(dx, dy) || .01, over = 2 * R - l;
-          if (over <= 0) continue;
-          var nx = dx / l, ny = dy / l, cx = a[0] + nx * R, cy = a[1] + ny * R;
-          p.x -= nx * over * .5; p.y -= ny * over * .5; q.x += nx * over * .5; q.y += ny * over * .5;
-          var v1 = vel(p, cx, cy), v2 = vel(q, cx, cy), rel = (v2[0] - v1[0]) * nx + (v2[1] - v1[1]) * ny;
-          if (rel < 0){
-            var I = bw * bw * .22, r1 = (cx - p.x) * ny - (cy - p.y) * nx, r2 = (cx - q.x) * ny - (cy - q.y) * nx, imp = -1.72 * rel / (2 + r1 * r1 / I + r2 * r2 / I);
-            hitImpulse(p, cx, cy, -nx * imp, -ny * imp); hitImpulse(q, cx, cy, nx * imp, ny * imp);
-          }
-          if (join(i, j)){ pops.push({ x:cx, y:cy, t:0 }); p.hit = q.hit = 1; }
-        }
-      }
-    }
-    function draw(dt){
-      dt = dt || 0;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      ctx.lineCap = 'round';
-      for (var k in links){ var l = links[k], p = B[l.i], q = B[l.j]; l.f = Math.max(0, l.f - dt * .8);
-        ctx.strokeStyle = 'rgba(232,238,234,' + (.2 + l.f * .8) + ')'; ctx.lineWidth = 1.5 + l.f * 4; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
-      B.forEach(function(b, i){
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); b.hit = Math.max(0, b.hit - dt * 2.5);
-        var s = 1 + b.hit * .08 + (held && held.b === b ? .06 : 0); ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(-bw / 2 + 5, -bh / 2 + 9, bw - 4, bh - 4);
-        ctx.drawImage(art[i], -bw / 2, -bh / 2, bw, bh); ctx.restore();
-      });
-      pops = pops.filter(function(o){ o.t += dt * 1.4; if (o.t >= 1) return false;
-        ctx.strokeStyle = 'rgba(76,195,138,' + (1 - o.t) + ')'; ctx.lineWidth = 5 * (1 - o.t) + 1; ctx.beginPath(); ctx.arc(o.x, o.y, 14 + o.t * bw, 0, 7); ctx.stroke();
-        return true; });
-    }
-    function frame(ts){
-      raf = 0; if (!seen) { last = 0; return; }
-      var dt = last ? Math.min(.05, (ts - last) / 1000) : DT; last = ts; acc += dt;
-      while (acc >= DT){ step(); acc -= DT; }
-      draw(dt);
-      if (reduce && !held && !pops.length && B.every(function(b){ return Math.hypot(b.vx, b.vy) < 4 && Math.abs(b.w) < .03; })){ last = 0; return; }
-      raf = requestAnimationFrame(frame);
-    }
-    function wake(){ if (!raf && seen) raf = requestAnimationFrame(frame); }
-
-    function at(e){ var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-    function find(p){ for (var i = B.length - 1; i >= 0; i--){ var b = B[i], x = p[0] - b.x, y = p[1] - b.y, c = Math.cos(b.a), s = Math.sin(b.a); if (Math.abs(x * c + y * s) < bw / 2 + 6 && Math.abs(-x * s + y * c) < bh / 2 + 6) return b; } }
-    cv.addEventListener('pointerdown', function(e){
-      if (held || e.button) return; var p = at(e), b = find(p); if (!b) return;
-      held = { b:b, id:e.pointerId, ox:b.x - p[0], oy:b.y - p[1], x:b.x, y:b.y, sx:p[0], sy:p[1], far:0 };
-      cv.classList.add('held'); try { cv.setPointerCapture(e.pointerId); } catch (x) {} wake();
-    });
-    cv.addEventListener('pointermove', function(e){
-      if (!held || held.id !== e.pointerId) return; var p = at(e);
-      held.x = p[0] + held.ox; held.y = p[1] + held.oy; held.far = Math.max(held.far, Math.hypot(p[0] - held.sx, p[1] - held.sy));
-    });
-    function let_go(e){
-      if (!held || held.id !== e.pointerId) return; var b = held.b, tap = e.type === 'pointerup' && held.far < 6; held = null; cv.classList.remove('held');
-      if (!tap){ b.vx *= 1.25; b.vy *= 1.25; return; }
-      // A plain tap sends the badge to the nearest person they haven't met.
-      var best = null, bd = 1e9; B.forEach(function(q){ if (q === b || has(Math.min(b.i, q.i), Math.max(b.i, q.i))) return; var d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd){ bd = d; best = q; } });
-      if (best){ b.vx = (best.x - b.x) / bd * 900; b.vy = (best.y - b.y) / bd * 900; }
-      wake();
-    }
-    cv.addEventListener('pointerup', let_go); cv.addEventListener('pointercancel', let_go);
-    $('shake').addEventListener('click', function(){ B.forEach(function(b){ var a = Math.random() * 6.28; b.vx += Math.cos(a) * 850; b.vy += Math.sin(a) * 850; b.w += (Math.random() - .5) * 8; }); wake(); });
-
-    size(); window.addEventListener('resize', size);
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('900 22px Archivo'), document.fonts.load('13px "IBM Plex Sans"')]).then(function(){ walls(); paint(); draw(); }, function(){});
-    if (window.IntersectionObserver) new IntersectionObserver(function(en){ seen = en[en.length - 1].isIntersecting; if (seen) wake(); }, { threshold:0 }).observe(room);
-    else { seen = true; wake(); }
-  })();
-
-  // ---- The report: made from whatever just happened in the room. ----
-  function fill(){
-    if (!data.people) return;
-    $('p-conn').textContent = data.n; $('p-ppl').textContent = data.people;
-    $('p-avg').textContent = (data.n * 2 / data.people).toFixed(1);
-    $('p-three').textContent = Math.round(data.met.filter(function(m){ return m >= 3; }).length / data.people * 100) + '%';
-    var N = 10, bars = [], i; for (i = 0; i < N; i++) bars.push(0);
-    data.times.forEach(function(t){ bars[Math.min(N - 1, Math.floor(t / (data.t + .01) * N))]++; });
-    var top = Math.max.apply(null, bars);
-    $('pbars').innerHTML = bars.map(function(b){ return '<i style="height:' + Math.round(b / top * 100) + '%"></i>'; }).join('');
-  }
-  fill();
-  (function(){
-    var paper = $('paper'); if (reduce || !window.IntersectionObserver) return;
-    paper.classList.add('wait');
-    var io = new IntersectionObserver(function(en){ if (!en[0].isIntersecting) return; io.disconnect(); fill(); paper.classList.remove('wait'); paper.classList.add('print'); }, { threshold:.3 });
-    io.observe($('slot'));
-  })();
-
-  // ---- Stick a sticker on a badge. It lands where you click. ----
-  (function(){
-    var WAVES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 8.5a6 6 0 0 1 0 7"/><path d="M10 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>';
-    var own = document.querySelectorAll('.own'), area = $('yours'), left = own.length, ghost = null;
-    function dot(cls){ var d = document.createElement('span'); d.className = cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = WAVES; return d; }
-    function off(){ if (ghost){ ghost.remove(); ghost = null; area.classList.remove('ghosting'); } }
-    area.addEventListener('pointermove', function(e){
-      if (e.pointerType !== 'mouse' || !left) return;
-      if (!ghost){ ghost = dot('dot ghost'); document.body.appendChild(ghost); area.classList.add('ghosting'); }
-      ghost.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)';
-    });
-    area.addEventListener('pointerleave', off); window.addEventListener('scroll', off, { passive:true });
-    own.forEach(function(b){ b.addEventListener('click', function(e){
-      var old = b.querySelector('.dot'), w = b.offsetWidth, h = b.offsetHeight, x = w * .76, y = h * .74, r = w < 180 ? 25 : 41;
-      if (e.detail){ var q = b.getBoundingClientRect(); x = e.clientX - q.left - (q.width - w) / 2; y = e.clientY - q.top - (q.height - h) / 2; }
-      if (old) old.remove(); else left--;
-      var d = dot('dot'); d.style.left = Math.max(r, Math.min(w - r, x)) + 'px'; d.style.top = Math.max(r, Math.min(h - r, y)) + 'px'; b.appendChild(d);
-      if (!left) off();
-      $('stuck').textContent = left ? (left === 1 ? 'One more.' : 'Two more.') : 'That\u2019s it. Those badges are ready to track.';
-    }); });
-  })();
-
-  // Price estimate (estimated pilot pricing, per attendee).
-  var TIERS = [[100, 3, 'small'], [500, 2.5, 'medium'], [1500, 2, 'large'], [1e9, 1.5, 'very large']], eP = $('e-people');
-  function est(){
-    var n = +eP.value, tier = TIERS.filter(function(x){ return n <= x[0]; })[0], rate = tier[1], price = Math.max(150, n * rate);
-    $('o-size').textContent = tier[2];
-    $('o-people').textContent = n.toLocaleString('en-CA');
-    $('e-total').textContent = '$' + Math.round(price).toLocaleString('en-CA');
-    $('e-per').textContent = '$' + (price / n).toFixed(2) + ' each. Estimated pilot price in Canadian dollars.';
-  }
-  eP.addEventListener('input', est); est();
-})();
-</script>
 </body>
 </html>

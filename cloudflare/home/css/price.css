@@ -1,0 +1,51 @@
+/* Price: a floor seen from above. The words are laid on it and the crowd fills in around them. */
+.price{position:relative;isolation:isolate;overflow:clip;min-height:clamp(780px,100svh,1180px);display:grid;grid-template-columns:minmax(0,clamp(420px,41vw,760px));align-content:center;gap:clamp(22px,3.4vh,40px) 0;padding-block:96px 72px;--thumb:64px}
+.price-crowd{position:absolute;inset:0;z-index:-1;width:100%;height:100%;max-width:none;pointer-events:none}
+.price h2{font-size:clamp(36px,5.700vw,104px);max-width:7em}
+.price .say{margin-top:18px;max-width:21em}
+.price-total{display:flex;height:.8em;font:900 clamp(80px,9.3vw,174px)/.8 var(--display);letter-spacing:-.055em;margin-left:-.04em}
+.price-for{font:850 clamp(20px,1.800vw,30px)/1.2 var(--display);letter-spacing:-.025em;margin-top:clamp(14px,2vh,22px)}
+.price-for b{font-weight:inherit;font-variant-numeric:tabular-nums}
+.price-each{margin-top:4px;max-width:24em;color:var(--muted);font-size:16px;line-height:1.4}
+/* Odometer. Every figure is a strip of 0 to 9; places that aren't needed fold to nothing. */
+.price-reel{display:block;width:var(--fig);height:.8em;overflow-x:visible;overflow-y:clip;transition:width .35s var(--out),opacity .2s}
+.price-reel i{display:block;font-style:normal;text-align:center;width:var(--fig);transform:translateY(calc(var(--d)*-10%));transition:transform .35s var(--out)}
+.price-reel i span{display:block;height:.96em;line-height:.8em}
+.price-reel.comma{width:var(--comma,.36em);text-indent:.02em;overflow:visible}
+.price-reel.off{width:0;opacity:0}
+.still .price-reel,.still .price-reel i{transition:none}
+/* Slider: the thumb is a sticker you slide along. */
+.price input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:72px;margin:0;background:none;cursor:grab;touch-action:pan-y pinch-zoom;--at:calc(var(--thumb)/2 + var(--p,.324)*(100% - var(--thumb)));border-radius:36px;-webkit-tap-highlight-color:transparent}
+.price input:active{cursor:grabbing}
+.price input::-webkit-slider-runnable-track{height:22px;border-radius:11px;background:linear-gradient(90deg,var(--ink) var(--at),#C3CCC4 var(--at));box-shadow:inset 0 2px 3px rgba(20,32,26,.22)}
+.price input::-moz-range-track{height:22px;border-radius:11px;background:linear-gradient(90deg,var(--ink) var(--at),#C3CCC4 var(--at));box-shadow:inset 0 2px 3px rgba(20,32,26,.22)}
+.price input::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc(11px - var(--thumb)/2);border:0;border-radius:50%;background:var(--sticker) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314201A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/svg%3E") 50% 50%/54% no-repeat;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),inset 0 -2px 2px rgba(160,115,0,.35),0 1px 2px rgba(20,32,26,.4),0 7px 12px -3px rgba(20,32,26,.42);transition:transform .14s var(--out),box-shadow .2s var(--out)}
+.price input::-moz-range-thumb{width:var(--thumb);height:var(--thumb);border:0;border-radius:50%;background:var(--sticker) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314201A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/svg%3E") 50% 50%/54% no-repeat;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),inset 0 -2px 2px rgba(160,115,0,.35),0 1px 2px rgba(20,32,26,.4),0 7px 12px -3px rgba(20,32,26,.42);transition:transform .14s var(--out),box-shadow .2s var(--out)}
+@media (hover:hover){.price input:hover::-webkit-slider-thumb{transform:rotate(-8deg)}.price input:hover::-moz-range-thumb{transform:rotate(-8deg)}}
+.price input:active::-webkit-slider-thumb{transform:scale(.95) rotate(var(--lean,0deg));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),inset 0 -2px 2px rgba(160,115,0,.35),0 1px 2px rgba(20,32,26,.5),0 2px 4px rgba(20,32,26,.35)}
+.price input:active::-moz-range-thumb{transform:scale(.95) rotate(var(--lean,0deg))}
+.price input:focus-visible{outline-offset:0}
+.price-try{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 22px}
+.price-try button{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:#DCE2DB;font-weight:600;font-size:16px;cursor:pointer;transition:transform .14s var(--out),background-color .14s;touch-action:manipulation}
+.price-try button:active{transform:scale(.97)}
+.price-try button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media (hover:hover){.price-try button:not([aria-pressed=true]):hover{background:#CFD7CF}}
+/* No script: nothing to slide, so the examples are written out. */
+.price-plain{list-style:none;padding:0;margin:0 0 22px;font-weight:600;line-height:1.7}
+.js:not(.failed-price) .price-plain,html:not(.js) .price input,html:not(.js) .price-try,.failed-price .price input,.failed-price .price-try{display:none}
+/* Narrow screens: words and price on top, slider at the thumb, people in between. */
+@media (max-width:860px) and (orientation:portrait),(max-width:560px){
+  .price{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;align-content:stretch;gap:20px 0;min-height:clamp(740px,100svh,1100px);padding-block:76px 28px;--thumb:58px}
+  .price h2{font-size:clamp(30px,9.4vw,72px);max-width:none}
+  .price .say{margin-top:10px;font-size:clamp(17px,2.600vw,21px);line-height:1.35}
+  .price-total{font-size:clamp(54px,20vw,146px)}
+  .price-for{margin-top:12px}
+  .price-each{font-size:15px;line-height:1.35}
+  .price-pick{align-self:end}
+  .price input{height:62px}
+  .price-try{gap:8px;margin:4px 0 12px}
+  .price-try button{flex:1;padding:8px 6px;font-size:15px;white-space:nowrap}
+  .price .btn{width:100%}
+}
+@media (max-height:520px) and (orientation:landscape){.price{min-height:0;gap:16px 0;padding-block:72px 32px}.price h2{font-size:34px;max-width:none}.price-total{font-size:88px}.price .say{margin-top:8px;font-size:17px}}
+@media (forced-colors:active){.price input{appearance:auto;-webkit-appearance:auto}}

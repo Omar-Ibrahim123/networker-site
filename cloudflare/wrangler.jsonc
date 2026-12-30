@@ -11,7 +11,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
     // Static files skip the Worker (free, and not counted against the daily request limit).
-    "run_worker_first": ["/*", "!/*.css", "!/*.js", "!/*.png", "!/*.jpg", "!/*.ico", "!/*.svg", "!/media/*"]
+    "run_worker_first": ["/*", "!/*.css", "!/*.js", "!/*.png", "!/*.jpg", "!/*.webp", "!/*.ico", "!/*.svg", "!/media/*", "!/fonts/*"]
   },
   "vars": {
     "DEFAULT_EVENT": "demo",
