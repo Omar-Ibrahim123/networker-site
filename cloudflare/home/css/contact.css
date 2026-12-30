@@ -1,0 +1,20 @@
+.contact{background:var(--sticker);padding:clamp(80px,11vw,168px) var(--gut);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:64px clamp(40px,7vw,120px)}
+.contact h2{font-size:clamp(38px,9.7vw,210px);grid-column:1/-1}
+.contact .ask{grid-column:1/-1}
+.contact .say{margin-top:28px}
+.contact .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.contact .addr{margin-top:18px}
+.contact .addr button{border:0;background:none;padding:10px 0;margin-left:8px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.contact .who{display:flex;gap:20px;align-items:center;align-self:start;order:2}
+.contact .who img{width:96px;height:96px;border-radius:50%;object-fit:cover}
+.contact .who b{display:block;font:850 22px/1.2 var(--display);letter-spacing:-.02em;margin-bottom:4px}
+.more{border-top:2px solid var(--ink)}
+.more details{border-bottom:2px solid var(--ink)}
+.more summary{list-style:none;cursor:pointer;padding:18px 40px 18px 0;font:850 clamp(18px,1.6vw,23px)/1.2 var(--display);letter-spacing:-.02em;position:relative}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";position:absolute;right:6px;top:50%;width:11px;height:11px;margin-top:-8px;border-right:3px solid;border-bottom:3px solid;transform:rotate(45deg);transition:transform .25s var(--out)}
+.more details[open] summary::after{transform:translateY(5px) rotate(225deg)}
+.more p{padding:0 0 22px;max-width:36em}
+@media (max-width:460px){.contact .addr button{display:block;margin:0}.contact .go .btn{width:100%}}
+@media (max-width:860px){.contact{grid-template-columns:minmax(0,1fr);gap:48px}.contact .who{order:0}}
+@media (hover:none){.contact .webmail{display:none}}

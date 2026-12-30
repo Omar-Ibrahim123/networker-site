@@ -1,0 +1,16 @@
+  <section class="room" id="room" data-part="room" aria-labelledby="room-title">
+    <div class="room-stage" role="application" tabindex="0" aria-label="The room, seen from above. You are the yellow badge. Use the arrow keys to walk up to people and say hello." aria-describedby="room-total">
+      <canvas class="room-canvas" aria-hidden="true"></canvas>
+    </div>
+    <div class="room-intro">
+      <h2 id="room-title">Watch it count live.</h2>
+      <p class="say">You're the yellow badge. <span class="room-move">Move through the room.</span><span class="room-tap">Tap someone to say hello.</span></p>
+    </div>
+    <p class="room-total" id="room-total"><b class="room-n">85</b> connections tracked. <span class="room-goal">Goal 110.</span></p>
+    <p class="vh room-live" aria-live="polite"></p>
+    <div class="room-desk">
+      <label class="room-tag"><span>Your first name</span><input class="room-name" type="text" maxlength="14" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="You"></label>
+      <button class="btn sticker room-shake" type="button">Shake the room</button>
+      <p class="room-small">A sample room. Each pair counts once.</p>
+    </div>
+  </section>

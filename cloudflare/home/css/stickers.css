@@ -1,0 +1,125 @@
+/* The desk: three badges people already have and a sheet of stickers, seen from above, light from the top left.
+   Sizes are in --u, one unit of a drawing 1440, 768 or 390 wide. The script reads positions from here, so this is the only place they're set.
+   On wide screens --u also follows the height, so heading, sheet and badges share the first screen; --e is the width left over, and --f is how much of it each thing moves by. */
+.stickers{--u:min(100cqw/1440,100svh/890,1.5px);--e:calc(100cqw - 1440*var(--u));--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .12 0 0 0 0 .1 0 0 0 1.5 -.62'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  container-type:inline-size;position:relative;isolation:isolate;overflow:clip;background:var(--stock)}
+.stickers .defs{position:absolute}
+.stickers .light{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(112deg,transparent 21%,#fff 25%,#fff 38%,transparent 42%,transparent 45%,#fff 49%,#fff 62%,transparent 67%),linear-gradient(100deg,#dfe5de,#e4e9e2 60%,#d9e0d9);
+  -webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent 88%);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent 88%);opacity:.72}
+.stickers .light::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.1}
+.stickers .head{padding:max(76px,100*var(--u)) var(--gut) 0;position:relative}
+.stickers h2{max-width:10.5em;font-size:max(38px,89*var(--u))}
+.stickers .say{margin-top:calc(23*var(--u))}
+.stickers .desk{position:relative;width:100%;--tall:566;height:calc(var(--tall)*var(--u));margin:0 auto}
+
+/* Release paper with a faint print, stickers kiss-cut into it. */
+.stickers .sheet{--d:112;--g:24;--x:70;--y:30;--r:-5;position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));display:grid;grid-template-columns:repeat(2,calc(var(--d)*var(--u)));gap:calc(var(--g)*var(--u));padding:calc(var(--g)*1.35*var(--u)) calc(var(--g)*1.2*var(--u));transform:rotate(calc(var(--r)*1deg));z-index:1}
+.stickers .paper,.stickers .paper::before,.stickers .paper::after,.stickers .sheet::before{position:absolute;inset:0;border-radius:calc(7*var(--u))}
+.stickers .paper{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46' viewBox='0 0 46 46'%3E%3Cg fill='none' stroke='%23A9B9B0' stroke-opacity='.42' stroke-width='1.3' stroke-linecap='round'%3E%3Cg id='a' transform='translate(3 2) scale(.7)'%3E%3Cpath d='M6 8.5a6 6 0 0 1 0 7M10 6a10 10 0 0 1 0 12M14 3.5a14 14 0 0 1 0 17'/%3E%3C/g%3E%3Cuse href='%23a' x='23' y='23'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(46*var(--u)),#FBFCF9;
+  box-shadow:0 0 0 1px rgba(20,32,26,.05),0 1px 1px rgba(20,32,26,.22),calc(3*var(--u)) calc(5*var(--u)) calc(8*var(--u)) rgba(20,32,26,.13)}
+.stickers .paper::before{content:"";inset:3% 0 0 5%;z-index:-1;background:#14201a;opacity:.3;filter:blur(calc(15*var(--u)));transform:translate(calc(9*var(--u)),calc(19*var(--u))) rotate(1.6deg)}
+.stickers .paper::after{content:"";background:linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.85) 38%,rgba(255,255,255,.85) 47%,rgba(255,255,255,0) 49%,rgba(255,255,255,0) 52%,rgba(255,255,255,.55) 53%,rgba(255,255,255,0) 60%),linear-gradient(135deg,rgba(20,32,26,0) 84%,rgba(20,32,26,.1) 93%,rgba(255,255,255,.7) 97%);box-shadow:inset 0 0 0 calc(1*var(--u)) #fff}
+.stickers .sheet::before{content:"";background:#F2F5F0;transform:translate(calc(9*var(--u)),calc(5*var(--u))) rotate(3.1deg);box-shadow:0 1px 1px rgba(20,32,26,.2),calc(8*var(--u)) calc(15*var(--u)) calc(22*var(--u)) rgba(20,32,26,.2)}
+.stickers .slot{position:relative;display:block;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 calc(1.2*var(--u)) rgba(92,110,101,.42),0 calc(1.2*var(--u)) 0 calc(1.6*var(--u)) #fff,inset 0 calc(1.5*var(--u)) calc(2*var(--u)) rgba(92,110,101,.2)}
+.stickers .slot svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 1px 1.5px rgba(20,32,26,.35)}
+.stickers.live .slot svg{visibility:hidden}
+
+/* Badges */
+.stickers .badge{--k:calc(var(--u)*var(--w)/var(--b));position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));width:calc(var(--b)*var(--k));height:calc(var(--h)*var(--k));padding:0;border:0;background:none;border-radius:calc(var(--c)*var(--k));transform:rotate(calc(var(--r)*1deg));text-align:left;color:var(--ink);cursor:pointer;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stickers .badge:focus-visible{outline-color:var(--ink);outline-offset:5px;border-radius:calc(var(--c)*var(--k))}
+.stickers .body{position:absolute;inset:0;border-radius:inherit}
+.stickers .body>*,.stickers .card>*{position:absolute}
+.stickers .n{font:900 calc(44*var(--k))/.94 var(--display);letter-spacing:-.035em}
+.stickers .gloss{inset:0;border-radius:inherit;pointer-events:none}
+/* where the sticker would go */
+.stickers .badge::after{content:"";position:absolute;left:calc(var(--sx)*1%);top:calc(var(--sy)*1%);width:calc(var(--sd)*var(--u));height:calc(var(--sd)*var(--u));margin:calc(var(--sd)*var(--u)/-2) 0 0 calc(var(--sd)*var(--u)/-2);border-radius:50%;border:max(1.5px,calc(2.5*var(--u))) dashed currentColor;opacity:0;transform:scale(.9);transition:opacity .18s,transform .25s var(--out);pointer-events:none}
+.stickers.holding .badge[aria-pressed=false]::after,.stickers .badge[aria-pressed=false]:focus-visible::after{opacity:.5;transform:none}
+@media (hover:hover){.stickers.live .badge[aria-pressed=false]:hover::after{opacity:.5;transform:none}}
+
+/* Paper: uncoated, a white die-cut edge, ink that sits in the grain. */
+.stickers .hello{--b:372;--h:264;--c:18;--w:372;--x:438;--y:6;--f:.3;--r:-5;--sx:79;--sy:64;--sd:112;z-index:4}
+.stickers .hello .body{background:#FDFCF8;box-shadow:0 0 0 .5px rgba(20,32,26,.12),0 1px 1.5px rgba(20,32,26,.28),calc(2*var(--k)) calc(5*var(--k)) calc(9*var(--k)) rgba(20,32,26,.14)}
+.stickers .hello .body::before{content:"";position:absolute;inset:8% 1% 0 6%;z-index:-1;border-radius:inherit;background:#14201a;opacity:.34;filter:blur(calc(13*var(--k)));transform:translate(calc(6*var(--k)),calc(17*var(--k))) rotate(1.4deg)}
+.stickers .print{inset:calc(8*var(--k));border-radius:calc(12*var(--k));background:#C6352B;color:#fff;text-align:center;padding-top:calc(13*var(--k))}
+.stickers .print b{display:block;font:900 calc(50*var(--k))/.92 var(--display);letter-spacing:.005em}
+.stickers .print span{display:block;font:600 calc(19*var(--k))/1.1 var(--body);margin-top:calc(3*var(--k))}
+.stickers .field{left:calc(6*var(--k));right:calc(6*var(--k));top:calc(98*var(--k));bottom:calc(30*var(--k));background:#FDFCF8}
+.stickers .hand{left:calc(24*var(--k));top:calc(101*var(--k));width:calc(212*var(--k));overflow:visible;mix-blend-mode:multiply}
+.stickers .hello .gloss{background:var(--grain);opacity:.2;mix-blend-mode:multiply}
+.stickers .hello .gloss::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:1;background:linear-gradient(128deg,rgba(255,255,255,.3),rgba(255,255,255,0) 30%,rgba(20,32,26,0) 62%,rgba(20,32,26,.16))}
+
+/* Card in a clear vinyl holder. */
+.stickers .conf{--b:320;--h:486;--c:22;--w:320;--x:1040;--y:-124;--f:1;--r:6;--sx:69;--sy:80;--sd:112;z-index:2}
+.stickers .conf .body{background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(226,235,231,.4) 40%,rgba(255,255,255,.34));box-shadow:inset 0 0 0 calc(1.5*var(--k)) rgba(255,255,255,.95),inset 0 0 0 calc(2.5*var(--k)) rgba(20,32,26,.16),inset 0 0 0 calc(8*var(--k)) rgba(255,255,255,.3),0 0 0 .5px rgba(20,32,26,.2),0 1px 2px rgba(20,32,26,.26),calc(3*var(--k)) calc(6*var(--k)) calc(10*var(--k)) rgba(20,32,26,.13),calc(14*var(--k)) calc(28*var(--k)) calc(38*var(--k)) rgba(20,32,26,.2)}
+.stickers .conf .body::before{content:"";position:absolute;left:calc(9*var(--k));right:calc(9*var(--k));top:calc(66*var(--k));height:calc(2*var(--k));background:rgba(20,32,26,.13);box-shadow:0 calc(2*var(--k)) 0 rgba(255,255,255,.9)}
+.stickers .card{inset:calc(74*var(--k)) calc(17*var(--k)) calc(17*var(--k));background:#fff;border-radius:calc(5*var(--k));overflow:hidden;box-shadow:0 1px 2px rgba(20,32,26,.3),calc(2*var(--k)) calc(3*var(--k)) calc(5*var(--k)) rgba(20,32,26,.16)}
+.stickers .band{inset:0 0 auto;height:calc(106*var(--k));background:#2447A5;color:#fff;font:800 calc(27*var(--k))/1.02 var(--display);letter-spacing:-.025em;padding:calc(24*var(--k)) calc(20*var(--k))}
+.stickers .band svg{position:absolute;inset:0;width:100%;height:100%}
+.stickers .conf .n{left:calc(19*var(--k));top:calc(130*var(--k));font-size:calc(51*var(--k))}
+.stickers .r{font:400 calc(21*var(--k))/1.2 var(--body)}
+.stickers .conf .r{left:calc(21*var(--k));top:calc(236*var(--k));color:var(--muted)}
+.stickers .hole{left:50%;top:calc(24*var(--k));width:calc(74*var(--k));height:calc(19*var(--k));margin-left:calc(-37*var(--k));border-radius:99px;background:#D8DFD8;box-shadow:inset calc(1*var(--k)) calc(3*var(--k)) calc(4*var(--k)) rgba(20,32,26,.34),0 0 0 calc(1.5*var(--k)) rgba(255,255,255,.9),0 0 0 calc(2.5*var(--k)) rgba(20,32,26,.14)}
+.stickers .conf .gloss{background:linear-gradient(116deg,transparent 22%,rgba(255,255,255,.34) 22.6%,rgba(255,255,255,.2) 37%,transparent 37.6%,transparent 41%,rgba(255,255,255,.24) 41.6%,rgba(255,255,255,.14) 46%,transparent 46.6%),linear-gradient(180deg,rgba(255,255,255,.4),transparent 3%,transparent 97%,rgba(20,32,26,.07));box-shadow:inset calc(2*var(--k)) calc(2*var(--k)) calc(3*var(--k)) rgba(255,255,255,.9),inset calc(-2*var(--k)) calc(-2*var(--k)) calc(4*var(--k)) rgba(20,32,26,.14)}
+
+/* Laminated PVC, like a bank card. */
+.stickers .corp{--b:380;--h:240;--c:15;--w:380;--x:780;--y:276;--f:.68;--r:8;--sx:83;--sy:73;--sd:112;color:#fff;z-index:3}
+.stickers .corp .body{background:#1A2320;box-shadow:inset 0 0 0 calc(1.5*var(--k)) #0D1311,inset 0 0 0 calc(4.5*var(--k)) rgba(255,255,255,.13),0 0 0 calc(.8*var(--k)) rgba(120,134,127,.9),0 1.5px 1px rgba(20,32,26,.5),calc(3*var(--k)) calc(6*var(--k)) calc(9*var(--k)) rgba(20,32,26,.22),calc(10*var(--k)) calc(22*var(--k)) calc(30*var(--k)) rgba(20,32,26,.22)}
+.stickers .face{left:calc(22*var(--k));top:calc(24*var(--k));width:calc(108*var(--k));border-radius:calc(5*var(--k));box-shadow:0 0 0 calc(2*var(--k)) rgba(255,255,255,.9)}
+.stickers .corp .n{left:calc(150*var(--k));top:calc(24*var(--k));font-size:calc(42*var(--k))}
+.stickers .corp .r{left:calc(152*var(--k));top:calc(105*var(--k));color:#C7D2CC;font-size:calc(17.5*var(--k))}
+.stickers .stripe{left:0;right:0;bottom:calc(20*var(--k));height:calc(26*var(--k));background:#D9542B}
+.stickers .bars{left:calc(22*var(--k));bottom:calc(20*var(--k));width:calc(108*var(--k));height:calc(26*var(--k));background:#fff repeating-linear-gradient(90deg,#14201a 0 calc(1.5*var(--k)),transparent 0 calc(4*var(--k)),#14201a 0 calc(7*var(--k)),transparent 0 calc(8.5*var(--k)),#14201a 0 calc(9.5*var(--k)),transparent 0 calc(13*var(--k)))}
+.stickers .corp .gloss{background:linear-gradient(122deg,rgba(255,255,255,.2),rgba(255,255,255,.09) 34%,transparent 34.5%,transparent 40%,rgba(255,255,255,.08) 40.5%,rgba(255,255,255,.03) 52%,transparent 52.5%)}
+
+.stickers .strap{--b:320;--w:320;--x:1040;--y:-124;--f:1;--k:calc(var(--u)*var(--w)/var(--b));position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));width:calc(320*var(--k));height:calc(100*var(--k));transform:rotate(6deg);transform-origin:50% 243%;overflow:visible;pointer-events:none;z-index:3;max-width:none}
+.stickers .pen{position:absolute;left:calc(448*var(--u) + .3*var(--e));top:calc(428*var(--u));width:calc(330*var(--u));transform:rotate(-13deg);filter:drop-shadow(calc(3*var(--u)) calc(4*var(--u)) calc(2*var(--u)) rgba(20,32,26,.35)) drop-shadow(calc(8*var(--u)) calc(16*var(--u)) calc(12*var(--u)) rgba(20,32,26,.22));overflow:visible;z-index:1}
+
+/* Drawn by the script: everything that moves, and the handles you grab. A finger pushing up from a sticker scrolls the page (no badge is up there);
+   any other way peels it. Safari doesn't know pan-down, so the script does that part there. */
+.stickers .play{position:absolute;left:0;pointer-events:none;z-index:7;max-width:none}
+.stickers .grab{position:absolute;border-radius:50%;z-index:8;cursor:grab;touch-action:none;touch-action:pan-down pinch-zoom;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stickers.holding,.stickers.holding .grab,.stickers.holding .badge{cursor:grabbing}
+
+.stickers .foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:28px clamp(28px,4vw,72px);align-items:start;padding:clamp(28px,3.5vw,56px) var(--gut) clamp(72px,8vw,128px)}
+.stickers .status{font:900 clamp(24px,2.3vw,38px)/1.04 var(--display);letter-spacing:-.03em;min-height:2.1em;max-width:13em;text-wrap:balance}
+html:not(.js) .stickers .status{visibility:hidden}
+.stickers .again{min-height:44px;margin:2px -10px -10px;padding:8px 10px;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:2px;cursor:pointer;touch-action:manipulation}
+.stickers .again[hidden]{display:block!important;visibility:hidden}
+.stickers .facts{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px clamp(20px,2.5vw,44px);color:var(--muted);line-height:1.4}
+.stickers .facts b{display:block;font:800 clamp(17px,1.35vw,22px)/1.12 var(--display);letter-spacing:-.02em;color:var(--ink);margin-bottom:6px;text-wrap:balance}
+
+@container (max-width:900px){
+  .stickers .head{padding-top:88px}
+  .stickers h2{font-size:clamp(36px,6.2vw,56px)}
+  .stickers .say{margin-top:16px}
+  .stickers .desk{--u:min(100cqw/768,100svh/520);--e:0px;--tall:562;width:calc(768*var(--u));margin-top:34px}
+  .stickers .desk .pen{display:none}
+  .stickers .desk .sheet{--d:88;--g:20;--x:30;--y:22}
+  .stickers .desk .badge{--sd:88}
+  .stickers .desk .hello{--w:296;--x:290;--y:0}
+  .stickers .desk .conf{--w:228;--x:529;--y:122}
+  .stickers .desk .strap{--w:228;--x:529;--y:122}
+  .stickers .desk .corp{--w:284;--x:276;--y:350;--r:4}
+  .stickers .foot{grid-template-columns:1fr}
+  .stickers .status{min-height:0}
+}
+@container (max-width:599px){
+  .stickers .desk{--u:calc(100cqw/390);--tall:612;width:100%;margin-top:30px}
+  .stickers .desk .sheet{--d:74;--g:14;--x:8;--y:6;--r:-2.5;grid-template-columns:repeat(4,calc(var(--d)*var(--u)))}
+  .stickers .sheet .slot:nth-of-type(n+5){display:none}
+  .stickers .desk .badge{--sd:74}
+  .stickers .desk .hello{--w:244;--x:12;--y:136;--r:-6}
+  .stickers .desk .conf{--w:196;--x:192;--y:248;--r:5}
+  .stickers .desk .strap{--w:196;--x:192;--y:248;transform:rotate(5deg)}
+  .stickers .desk .corp{--w:232;--x:-18;--y:447;--r:-5;--sx:80}
+  .stickers .facts{grid-template-columns:1fr;gap:0}
+  .stickers .facts li{padding:14px 0;border-top:1px solid var(--line)}
+  .stickers .facts b{font-size:18px;margin-bottom:2px}
+  .stickers .foot{gap:22px}
+}
+@media (forced-colors:active){
+  .stickers .light,.stickers .gloss,.stickers .strap,.stickers .pen{display:none}
+  .stickers .body,.stickers .paper{outline:1px solid CanvasText}
+  .stickers .hand{fill:CanvasText;fill-opacity:1;mix-blend-mode:normal}
+}

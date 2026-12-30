@@ -1,0 +1,5 @@
+# Files whose names change whenever their contents do, or that never change.
+/home/c/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

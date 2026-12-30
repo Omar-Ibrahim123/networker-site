@@ -1,0 +1,43 @@
+/* The room: a lit felt floor that fills the screen. The canvas draws people, threads and the number; the words and controls are real HTML on top. */
+.room{position:relative;height:100svh;min-height:600px;max-height:1080px;overflow:hidden;isolation:isolate;color:#fff;background:var(--felt) radial-gradient(75% 80% at 50% 56%,var(--felt) 35%,var(--felt-lo) 100%)}
+.room-stage{position:absolute;inset:0;touch-action:pan-y pinch-zoom;cursor:default;outline:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.room-stage:focus-visible::after{content:"";position:absolute;inset:8px;border:3px solid #fff;border-radius:14px;pointer-events:none}
+.room-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.room:not([data-ready]) .room-canvas{visibility:hidden}
+.room-intro{position:absolute;left:var(--gut);top:clamp(88px,11.5svh,124px);pointer-events:none}
+.room-intro h2{max-width:7.6em}
+.room-intro .say{width:fit-content;margin-top:clamp(12px,1.4vw,20px);font-weight:600}
+.room-tap,.js:not(.gl) .room-move,.flat .room-move{display:none}
+.js:not(.gl) .room-tap,.flat .room-tap{display:inline}
+@media (hover:none){.room-move{display:none}.room-tap{display:inline}}
+
+/* The number lives on the floor. This is the same total as text: read aloud always, seen only if the picture can't be drawn. */
+.room-total{position:absolute;left:var(--gut);right:var(--gut);top:50%;transform:translateY(-35%);font-weight:600}
+.room-n{display:block;color:var(--sticker);font:900 min(34vw,38svh)/.85 var(--display);letter-spacing:-.05em}
+.js:not(.failed-room) .room-total{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not(.js) .room :is(.say,.room-tag,.room-shake,.room-stage),.failed-room .room :is(.say,.room-tag,.room-shake,.room-stage){display:none}
+
+/* Bottom edge: the visitor's own badge to write on, and one button. */
+.room-desk{position:absolute;left:var(--gut);right:var(--gut);bottom:max(clamp(18px,3.2svh,34px),env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:14px 24px;pointer-events:none}
+.room-desk>*{pointer-events:auto}
+/* A yellow badge with a die-cut white edge, the twin of the one in the room. */
+.room-tag{position:relative;display:block;width:250px;padding:20px 18px 9px;border-radius:15px;background:var(--sticker);color:var(--ink);border:4px solid #fff;transform:rotate(-2deg);transform-origin:0 100%;box-shadow:16px 7px 18px -4px rgba(2,20,12,.5),3px 2px 4px rgba(2,20,12,.35);cursor:text;transition:transform .28s var(--out)}
+.room-tag::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:6px;margin-left:-19px;border-radius:9px;background:var(--felt-lo)}
+.room-tag span{display:block;font:600 14px/1.2 var(--body)}
+.room-name{display:block;width:100%;height:36px;margin:0;padding:0;border:0;outline:0;background:none;font:900 26px/1 var(--display);letter-spacing:-.03em;color:var(--ink);border-radius:0;caret-color:var(--ink)}
+.room-name::placeholder{color:var(--ink);opacity:.7}
+.room-tag:focus-within{transform:rotate(0) scale(1.03);outline:3px solid #fff;outline-offset:4px}
+.room-shake{margin-left:auto;order:3;flex:none}
+.room-small{font-size:15px;line-height:1.35;color:#C6D6CC;padding-bottom:3px}
+@media (max-width:700px){
+  .room-intro{top:80px}
+  .room-intro h2{font-size:clamp(36px,11.2vw,60px)}
+  .room-intro .say{font-size:17px;margin-top:10px}
+  .room-desk{flex-wrap:wrap;gap:14px 12px;bottom:max(14px,env(safe-area-inset-bottom,0px))}
+  .room-tag{box-shadow:7px 6px 12px -4px rgba(2,20,12,.5),2px 2px 3px rgba(2,20,12,.35);flex:1 1 150px;width:auto;min-width:0;max-width:300px;padding:18px 12px 5px}
+  .room-name{font-size:22px}
+  .room-shake{padding:12px 18px;order:0;margin:0 0 0 auto}
+  .room-small{flex:1 0 100%;order:4;padding:0;font-size:14px}
+}
+/* High contrast themes drop our colours, so the field needs its own edges. */
+@media (forced-colors:active){.room-tag{border-color:CanvasText;background:Canvas;color:CanvasText}.room-name{height:36px;border:1px solid FieldText;background:Field;color:FieldText;padding:0 6px}.room-name::placeholder{color:GrayText;opacity:1}.room-shake{border-color:ButtonBorder}}
