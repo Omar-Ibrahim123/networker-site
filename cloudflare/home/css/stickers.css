@@ -33,12 +33,17 @@
 .stickers .n{font:900 calc(44*var(--k))/.94 var(--display);letter-spacing:-.035em}
 .stickers .gloss{inset:0;border-radius:inherit;pointer-events:none}
 /* where the sticker would go */
-.stickers .badge::after{content:"";position:absolute;left:calc(var(--sx)*1%);top:calc(var(--sy)*1%);width:calc(var(--sd)*var(--u));height:calc(var(--sd)*var(--u));margin:calc(var(--sd)*var(--u)/-2) 0 0 calc(var(--sd)*var(--u)/-2);border-radius:50%;border:max(1.5px,calc(2.5*var(--u))) dashed currentColor;opacity:0;transform:scale(.9);transition:opacity .18s,transform .25s var(--out);pointer-events:none}
-.stickers.holding .badge[aria-pressed=false]::after,.stickers .badge[aria-pressed=false]:focus-visible::after{opacity:.5;transform:none}
-@media (hover:hover){.stickers.live .badge[aria-pressed=false]:hover::after{opacity:.5;transform:none}}
+.stickers .badge::after{content:"";position:absolute;left:calc(100% - var(--sx)*1%);top:calc(var(--sy)*1%);width:calc(var(--sd)*var(--u));height:calc(var(--sd)*var(--u));margin:calc(var(--sd)*var(--u)/-2) 0 0 calc(var(--sd)*var(--u)/-2);border-radius:50%;border:max(1.5px,calc(2.5*var(--u))) dashed currentColor;opacity:0;transform:scale(.9);transition:opacity .18s,transform .25s var(--out);pointer-events:none}
+.stickers.holding .badge.back[aria-pressed=false]::after{opacity:.5;transform:none}
+/* The back, shown while a sticker goes on it, and the mark on the front over the same spot. */
+.stickers .rear{display:none;inset:0;border-radius:inherit}
+.stickers .back .rear{display:block}
+.stickers .mark{left:calc(var(--sx)*1%);top:calc(var(--sy)*1%);transform:translate(-50%,-50%);display:grid;justify-items:center;gap:calc(1*var(--k));font:850 calc(17*var(--k))/1 var(--display);letter-spacing:-.01em;white-space:nowrap;opacity:0}
+.stickers .mark svg{width:calc(38*var(--k));height:calc(38*var(--k))}
+.stickers .tagged .mark{opacity:1}
 
 /* Paper: uncoated, a white die-cut edge, ink that sits in the grain. */
-.stickers .hello{--b:372;--h:264;--c:18;--w:372;--x:438;--y:6;--f:.3;--r:-5;--sx:84;--sy:66;--sd:78;z-index:4}
+.stickers .hello{--b:372;--h:264;--c:18;--w:372;--x:438;--y:6;--f:.3;--r:-5;--sx:83;--sy:69;--sd:78;z-index:4}
 .stickers .hello .body{background:#FDFCF8;box-shadow:0 0 0 .5px rgba(20,32,26,.12),0 1px 1.5px rgba(20,32,26,.28),calc(2*var(--k)) calc(5*var(--k)) calc(9*var(--k)) rgba(20,32,26,.14)}
 .stickers .hello .body::before{content:"";position:absolute;inset:8% 1% 0 6%;z-index:-1;border-radius:inherit;background:#14201a;opacity:.34;filter:blur(calc(13*var(--k)));transform:translate(calc(6*var(--k)),calc(17*var(--k))) rotate(1.4deg)}
 .stickers .print{inset:calc(8*var(--k));border-radius:calc(12*var(--k));background:#C6352B;color:#fff;text-align:center;padding-top:calc(13*var(--k))}
@@ -46,11 +51,12 @@
 .stickers .print span{display:block;font:600 calc(19*var(--k))/1.1 var(--body);margin-top:calc(3*var(--k))}
 .stickers .field{left:calc(6*var(--k));right:calc(6*var(--k));top:calc(98*var(--k));bottom:calc(30*var(--k));background:#FDFCF8}
 .stickers .hand{left:calc(24*var(--k));top:calc(101*var(--k));width:calc(212*var(--k));overflow:visible;mix-blend-mode:multiply}
+.stickers .hello .rear{background:#F4F0E4}
 .stickers .hello .gloss{background:var(--grain);opacity:.2;mix-blend-mode:multiply}
 .stickers .hello .gloss::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:1;background:linear-gradient(128deg,rgba(255,255,255,.3),rgba(255,255,255,0) 30%,rgba(20,32,26,0) 62%,rgba(20,32,26,.16))}
 
 /* Card in a clear vinyl holder. */
-.stickers .conf{--b:320;--h:486;--c:22;--w:320;--x:1040;--y:-124;--f:1;--r:6;--sx:74;--sy:83;--sd:78;z-index:2}
+.stickers .conf{--b:320;--h:486;--c:22;--w:320;--x:1040;--y:-124;--f:1;--r:6;--sx:50;--sy:85;--sd:78;z-index:2}
 .stickers .conf .body{background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(226,235,231,.4) 40%,rgba(255,255,255,.34));box-shadow:inset 0 0 0 calc(1.5*var(--k)) rgba(255,255,255,.95),inset 0 0 0 calc(2.5*var(--k)) rgba(20,32,26,.16),inset 0 0 0 calc(8*var(--k)) rgba(255,255,255,.3),0 0 0 .5px rgba(20,32,26,.2),0 1px 2px rgba(20,32,26,.26),calc(3*var(--k)) calc(6*var(--k)) calc(10*var(--k)) rgba(20,32,26,.13),calc(14*var(--k)) calc(28*var(--k)) calc(38*var(--k)) rgba(20,32,26,.2)}
 .stickers .conf .body::before{content:"";position:absolute;left:calc(9*var(--k));right:calc(9*var(--k));top:calc(66*var(--k));height:calc(2*var(--k));background:rgba(20,32,26,.13);box-shadow:0 calc(2*var(--k)) 0 rgba(255,255,255,.9)}
 .stickers .card{inset:calc(74*var(--k)) calc(17*var(--k)) calc(17*var(--k));background:#fff;border-radius:calc(5*var(--k));overflow:hidden;box-shadow:0 1px 2px rgba(20,32,26,.3),calc(2*var(--k)) calc(3*var(--k)) calc(5*var(--k)) rgba(20,32,26,.16)}
@@ -59,17 +65,19 @@
 .stickers .conf .n{left:calc(19*var(--k));top:calc(130*var(--k));font-size:calc(51*var(--k))}
 .stickers .r{font:400 calc(21*var(--k))/1.2 var(--body)}
 .stickers .conf .r{left:calc(21*var(--k));top:calc(236*var(--k));color:var(--muted)}
+.stickers .conf .rear{inset:calc(74*var(--k)) calc(17*var(--k)) calc(17*var(--k));background:#FAFAF6;border-radius:calc(5*var(--k));box-shadow:0 1px 2px rgba(20,32,26,.3)}
 .stickers .hole{left:50%;top:calc(24*var(--k));width:calc(74*var(--k));height:calc(19*var(--k));margin-left:calc(-37*var(--k));border-radius:99px;background:#D8DFD8;box-shadow:inset calc(1*var(--k)) calc(3*var(--k)) calc(4*var(--k)) rgba(20,32,26,.34),0 0 0 calc(1.5*var(--k)) rgba(255,255,255,.9),0 0 0 calc(2.5*var(--k)) rgba(20,32,26,.14)}
 .stickers .conf .gloss{background:linear-gradient(116deg,transparent 22%,rgba(255,255,255,.34) 22.6%,rgba(255,255,255,.2) 37%,transparent 37.6%,transparent 41%,rgba(255,255,255,.24) 41.6%,rgba(255,255,255,.14) 46%,transparent 46.6%),linear-gradient(180deg,rgba(255,255,255,.4),transparent 3%,transparent 97%,rgba(20,32,26,.07));box-shadow:inset calc(2*var(--k)) calc(2*var(--k)) calc(3*var(--k)) rgba(255,255,255,.9),inset calc(-2*var(--k)) calc(-2*var(--k)) calc(4*var(--k)) rgba(20,32,26,.14)}
 
 /* Laminated PVC, like a bank card. */
-.stickers .corp{--b:380;--h:240;--c:15;--w:380;--x:780;--y:276;--f:.68;--r:8;--sx:86;--sy:67;--sd:78;color:#fff;z-index:3}
+.stickers .corp{--b:380;--h:240;--c:15;--w:380;--x:742;--y:292;--f:.68;--r:8;--sx:62;--sy:75;--sd:78;color:#fff;z-index:3}
 .stickers .corp .body{background:#1A2320;box-shadow:inset 0 0 0 calc(1.5*var(--k)) #0D1311,inset 0 0 0 calc(4.5*var(--k)) rgba(255,255,255,.13),0 0 0 calc(.8*var(--k)) rgba(120,134,127,.9),0 1.5px 1px rgba(20,32,26,.5),calc(3*var(--k)) calc(6*var(--k)) calc(9*var(--k)) rgba(20,32,26,.22),calc(10*var(--k)) calc(22*var(--k)) calc(30*var(--k)) rgba(20,32,26,.22)}
 .stickers .face{left:calc(22*var(--k));top:calc(24*var(--k));width:calc(108*var(--k));border-radius:calc(5*var(--k));box-shadow:0 0 0 calc(2*var(--k)) rgba(255,255,255,.9)}
 .stickers .corp .n{left:calc(150*var(--k));top:calc(24*var(--k));font-size:calc(42*var(--k))}
 .stickers .corp .r{left:calc(152*var(--k));top:calc(105*var(--k));color:#C7D2CC;font-size:calc(17.5*var(--k))}
-.stickers .stripe{left:0;right:0;bottom:calc(20*var(--k));height:calc(26*var(--k));background:#D9542B}
-.stickers .bars{left:calc(22*var(--k));bottom:calc(20*var(--k));width:calc(108*var(--k));height:calc(26*var(--k));background:#fff repeating-linear-gradient(90deg,#14201a 0 calc(1.5*var(--k)),transparent 0 calc(4*var(--k)),#14201a 0 calc(7*var(--k)),transparent 0 calc(8.5*var(--k)),#14201a 0 calc(9.5*var(--k)),transparent 0 calc(13*var(--k)))}
+.stickers .stripe{left:0;right:0;bottom:0;height:calc(15*var(--k));border-radius:0 0 calc(var(--c)*var(--k)) calc(var(--c)*var(--k));background:#D9542B}
+.stickers .bars{left:calc(22*var(--k));bottom:calc(32*var(--k));width:calc(108*var(--k));height:calc(26*var(--k));background:#fff repeating-linear-gradient(90deg,#14201a 0 calc(1.5*var(--k)),transparent 0 calc(4*var(--k)),#14201a 0 calc(7*var(--k)),transparent 0 calc(8.5*var(--k)),#14201a 0 calc(9.5*var(--k)),transparent 0 calc(13*var(--k)))}
+.stickers .corp .rear{background:linear-gradient(#0A0F0D,#0A0F0D) 0 calc(26*var(--k))/100% calc(44*var(--k)) no-repeat,#26312D;box-shadow:inset 0 0 0 calc(1.5*var(--k)) #0D1311}
 .stickers .corp .gloss{background:linear-gradient(122deg,rgba(255,255,255,.2),rgba(255,255,255,.09) 34%,transparent 34.5%,transparent 40%,rgba(255,255,255,.08) 40.5%,rgba(255,255,255,.03) 52%,transparent 52.5%)}
 
 .stickers .strap{--b:320;--w:320;--x:1040;--y:-124;--f:1;--k:calc(var(--u)*var(--w)/var(--b));position:absolute;left:calc(var(--x)*var(--u) + var(--f,0)*var(--e));top:calc(var(--y)*var(--u));width:calc(320*var(--k));height:calc(100*var(--k));transform:rotate(6deg);transform-origin:50% 243%;overflow:visible;pointer-events:none;z-index:3;max-width:none}

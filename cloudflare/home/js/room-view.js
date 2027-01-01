@@ -1,6 +1,6 @@
 // The camera and the badge shape, shared by the 3D room and the still picture so both show the same scene.
 // World: floor is y = 0, x goes right, z comes toward the viewer. One badge is 1 unit wide.
-export const CARD = { w: 1, h: 1.32, r: .085, t: .045, lean: .36, sx: -.25, sy: .3, sr: .165 };
+export const CARD = { w: 1, h: 1.32, r: .085, t: .045, lean: .36, sx: 0, sy: .3, sr: .15 };
 export const LIGHT = [-.74, .62, .3];                                // points toward the key light
 
 export function makeView(W, H) {

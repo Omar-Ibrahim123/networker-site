@@ -1,4 +1,4 @@
-import{B as Te,C as Re,D as Y,E as qe,a as K,c as de,d as fe,e as me,f as re,h as he,i as ye,j as we,k as ge,l as B,m as V,n as A,o as be,q as ze,r as se,s as D,t as Se,u as Ce,v as Le,w as Fe}from"./chunk-KL6NZOBD.js";import{a as f}from"./chunk-2NES5BPR.js";import{a as L,b as Pe,i as Me}from"./chunk-T4K7HEZI.js";import"./chunk-AGHHY7C5.js";var m=s=>{let l=String(s);return/[.e]/.test(l)?l:l+"."},W=(...s)=>`vec${s.length}(${s.map(m)})`,N=s=>W(...[1,3,5].map(l=>parseInt(s.slice(l,l+2),16)/255)),F=new V(...Pe).normalize(),E=`
+import{B as Te,C as qe,D as Y,E as Re,a as B,c as de,d as fe,e as me,f as re,h as he,i as ye,j as we,k as ge,l as O,m as V,n as E,o as be,q as ze,r as se,s as D,t as Se,u as Ce,v as Le,w as Fe}from"./chunk-KL6NZOBD.js";import{a as f}from"./chunk-5YFMG7I7.js";import{a as L,b as Pe,i as Me}from"./chunk-2S67CPHA.js";import"./chunk-AGHHY7C5.js";var m=s=>{let l=String(s);return/[.e]/.test(l)?l:l+"."},W=(...s)=>`vec${s.length}(${s.map(m)})`,N=s=>W(...[1,3,5].map(l=>parseInt(s.slice(l,l+2),16)/255)),F=new V(...Pe).normalize(),I=`
 const vec3 FELT=${N("#0C3F2C")}, FELTLO=${N("#08301F")}, STICKER=${N("#F2C230")}, STICKERLO=${N("#DDAA12")}, INK=${N("#14201A")};
 const vec3 L=${W(F.x,F.y,F.z)};
 const float CW=${m(L.w)}, CH=${m(L.h)};
@@ -13,14 +13,14 @@ float sun(vec2 p){
   float bars=smoothstep(.10-s*.4,.10+s*.6,abs(q.y))*smoothstep(.12-s*.4,.12+s*.7,abs(mod(q.x+2.15,4.3)-2.15));
   return w*l*mix(.35,1.,bars);
 }
-float box(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }`,Ie=`
+float box(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }`,Ae=`
 attribute vec4 aPos, aRot, aInfo; // xyz+size, yaw lean roll pulse, sheet cell + is visitor + lift + hello
 vec3 turn(vec3 p){
   float c=cos(aRot.z), s=sin(aRot.z); p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);
   c=cos(aRot.x); s=sin(aRot.x); p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c);
   c=cos(aRot.y); s=sin(aRot.y); p.yz=vec2(p.y*c+p.z*s,-p.y*s+p.z*c); return p;
 }
-vec3 place(vec3 p){ return turn(p*aPos.w)+aPos.xyz; }`,ke=`${E}${Ie}
+vec3 place(vec3 p){ return turn(p*aPos.w)+aPos.xyz; }`,ke=`${I}${Ae}
 attribute vec4 aFace; // normal, 1 = front, -1 = back (printed the same, like a badge that may flip on its lanyard)
 varying vec3 vN, vP, vW; varying vec4 vInfo; varying vec3 vLit; varying float vFront;
 void main(){
@@ -29,7 +29,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`,De=`
 float arc(vec2 p, float cx, float r, float h){ p.x-=cx; float e=sqrt(r*r-h*h); return abs(p.y)<h&&p.x>0.?abs(length(p)-r):length(vec2(p.x-e,abs(p.y)-h)); }
-float wave(vec2 p){ return min(min(arc(p,-10.87,6.,3.5),arc(p,-10.,10.,6.)),arc(p,-9.12,14.,8.5))-1.35; }`,Ne=`${E}${De}
+float wave(vec2 p){ return min(min(arc(p,-10.87,6.,3.5),arc(p,-10.,10.,6.)),arc(p,-9.12,14.,8.5))-1.35; }`,Ne=`${I}${De}
 uniform sampler2D uSheet, uYou; uniform vec2 uSheetSize;
 varying vec3 vN, vP, vW; varying vec4 vInfo; varying vec3 vLit; varying float vFront;
 float cut(float d){ float w=max(fwidth(d),1e-5); return 1.-smoothstep(-w*.6,w*.6,d); }
@@ -45,12 +45,12 @@ void main(){
   vec2 print=textureGrad(uSheet,uv,dx,dy).rg;
   vec2 mine=texture2D(uYou,vec2((p.x+.46)/.92,(1.13-p.y)/.4025),-.6).rg;
   if(abs(vFront)>.5){
-    if(you){ col=mix(STICKER,vec3(1.),cut(-edge-.052)); print=mine*step(abs(p.x),.46)*step(.7275,p.y)*step(p.y,1.13); sp=p-vec2(-.21,.34); r=.18; }
+    if(you){ col=mix(STICKER,vec3(1.),cut(-edge-.052)); print=mine*step(abs(p.x),.46)*step(.7275,p.y)*step(p.y,1.13); }
     else print*=step(.6875,p.y)*step(p.y,1.125);
     col=mix(col,INK,print.r); col=mix(col,you?INK:${N("#4E5B54")},print.g);
-    float d=length(sp)-r*(1.+pop), a=cut(wave(sp/(r*(1.+pop))*17.)*r/17.);
-    col=mix(col,you?INK:STICKER,cut(d)); col=mix(col,you?STICKER:INK,a);
-    // Hello: two rings leave the sticker, like the wave in the logo.
+    float a=cut(wave(sp/(r*(1.+pop))*17.)*r/17.);
+    col=mix(col,INK,a);                                                               // the tap mark; the sticker is behind it
+    // Hello: two rings leave the mark, like the wave in the logo.
     for(float i=0.;i<2.;i++){ float k=(t-i*.13)/.75; if(k>0.&&k<1.) col=mix(col,you?INK:STICKER,cut(abs(length(sp)-r-k*.55)-.022*(1.-k))*(1.-k)); }
     col=mix(col,FELTLO,cut(box(p-vec2(0.,1.205),vec2(.12,.02),.02)));            // slot
     vec2 en=normalize(p-vec2(0.,CH*.5)); col*=1.-.16*smoothstep(-.02,-.002,edge)*smoothstep(-.2,.9,dot(en,vec2(.75,-.6)));
@@ -60,13 +60,13 @@ void main(){
   col*=mix(vec3(.80,.90,.85),vec3(1.),smoothstep(-.05,.42,p.y));                    // felt bounces a little green on the lower edge
   col*=mix(vec3(.60,.70,.65),vec3(1.),you?1.:vLit.x)*mix(.30,1.,vLit.y);
   gl_FragColor=vec4(col,1.);
-}`,We=`${E}${Ie}
+}`,We=`${I}${Ae}
 varying vec2 vP;
 void main(){ vP=vec2(position.x*1.5,mix(-.04,CH+.24,position.y)); vec3 w=place(vec3(vP,0.)); w-=L*(w.y/L.y);
   // Edge-on to the light a card still has some thickness.
-  vec2 side=normalize(vec2(-L.z,L.x)); w.xz+=side*sign(dot(turn(vec3(1.,0.,0.)).xz,side))*position.x*.2; gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.z,1.); }`,_e=`${E}
+  vec2 side=normalize(vec2(-L.z,L.x)); w.xz+=side*sign(dot(turn(vec3(1.,0.,0.)).xz,side))*position.x*.2; gl_Position=projectionMatrix*viewMatrix*vec4(w.x,0.,w.z,1.); }`,_e=`${I}
 varying vec2 vP;
-void main(){ float h=max(vP.y,0.), w=.012+h*.115, d=box(vP-vec2(0.,CH*.5),vec2(CW,CH)*.5,${m(L.r)}); gl_FragColor=vec4((1.-smoothstep(-w,w,d))*mix(1.,.72,h/CH),0.,0.,1.); }`,Ae=`${E}
+void main(){ float h=max(vP.y,0.), w=.012+h*.115, d=box(vP-vec2(0.,CH*.5),vec2(CW,CH)*.5,${m(L.r)}); gl_FragColor=vec4((1.-smoothstep(-w,w,d))*mix(1.,.72,h/CH),0.,0.,1.); }`,Ee=`${I}
 attribute vec4 aA, aB, aC, aD; // ends (w = slack, w = strength), grown pulse bend side, twang width flash mine
 uniform vec2 uRes; uniform float uPx;
 vec3 curve(float t){
@@ -75,7 +75,7 @@ vec3 curve(float t){
   float s=t*len, e=(1.-t)*len; vec3 q=mix(a,b,t); q.y=.03+a.y*exp(-s*5.)+b.y*exp(-e*5.);
   q+=side*(aC.z*sin(t*3.1416)+aC.w*sin(t*6.2832))*(.18+.06*len);
   p=mix(p,q,aA.w); p.y=max(p.y,.03); return p;
-}`,He=`${Ae}
+}`,He=`${Ee}
 varying vec2 vT; varying vec4 vC; varying float vW;
 void main(){
   float t=position.x*aC.x, e=.008; vec3 w=curve(t), w2=curve(t+e);
@@ -84,21 +84,21 @@ void main(){
   float px=max(aD.y*uPx/a.w,.5); vW=px; px+=.8;                                   // half width in device px, plus a soft edge
   a.xy+=nrm*position.y*px*2./uRes*a.w; vT=vec2(t,position.y*px); vC=vec4(aB.w,aC.y,aD.z,mix(.5,1.,pool(w.xz))*mix(.25,1.,lamps(w.xz)));
   gl_Position=a;
-}`,Ge=`${E}
+}`,Ge=`${I}
 varying vec2 vT; varying vec4 vC; varying float vW;
 void main(){
   float a=clamp(vW+.5-abs(vT.y),0.,1.), q=(vT.x-vC.y)*9.;
   float bead=exp(-q*q)+.5*exp(-max(vC.y-vT.x,0.)*7.)*step(vT.x,vC.y)*step(vC.y,1.2);
   vec3 c=mix(STICKER*(.93-.13*vT.y/(vW+.8)),vec3(1.,.97,.82),clamp(bead,0.,1.)); c*=vC.w;
   gl_FragColor=vec4(c,a*clamp(vC.x+bead+vC.z,0.,1.));
-}`,Ke=`${Ae}
+}`,Be=`${Ee}
 varying vec2 vT;
 void main(){
   float t=position.x*aC.x; vec3 w=curve(t), w2=curve(t+.008); w-=L*(w.y/L.y); w2-=L*(w2.y/L.y);
   vec4 a=projectionMatrix*viewMatrix*vec4(w.x,0.,w.z,1.), b=projectionMatrix*viewMatrix*vec4(w2.x,0.,w2.z,1.);
   vec2 dir=normalize((b.xy/b.w-a.xy/a.w)*uRes+1e-5); a.xy+=vec2(-dir.y,dir.x)*position.y*max(uPx*.05/a.w,1.5)*2./uRes*a.w;
   vT=vec2(position.y,(aB.w+aD.z)*step(.001,aC.x)); gl_Position=a;
-}`,Be="varying vec2 vT; void main(){ gl_FragColor=vec4((1.-vT.x*vT.x)*min(vT.y*vT.y*1.1,.55),0.,0.,1.); }",Oe="varying vec2 vX; void main(){ vX=position.xz; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }",Ue=`${E}
+}`,Oe="varying vec2 vT; void main(){ gl_FragColor=vec4((1.-vT.x*vT.x)*min(vT.y*vT.y*1.1,.55),0.,0.,1.); }",Ke="varying vec2 vX; void main(){ vX=position.xz; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }",Ue=`${I}
 varying vec2 vX;
 uniform sampler2D uShade, uDigits, uWords; uniform vec2 uRes;
 uniform vec4 uNum;      // x middle, z of the foot, size across, size deep
@@ -165,4 +165,4 @@ void main(){
   col*=dark; col*=mix(.42,1.,lamps(vX));
   col+=(hash(gl_FragCoord.xy)-.5)/255.;
   gl_FragColor=vec4(col,1.);
-}`;function je(){let s=[],{w:l,h:c,r:h,t:R}=L;for(let[y,v,p]of[[l/2-h,h,-90],[l/2-h,c-h,0],[-l/2+h,c-h,90],[-l/2+h,h,180]])for(let u=0;u<=5;u++){let w=(p+u*18)*Math.PI/180;s.push([y+Math.cos(w)*h,v+Math.sin(w)*h,Math.cos(w),Math.sin(w)])}let i=[],X=[],d=(y,v,p,u,w,C,n)=>{i.push(y,v,p),X.push(u,w,C,n)};for(let y=0;y<s.length;y++){let v=s[y],p=s[(y+1)%s.length];d(0,c/2,R,0,0,1,1),d(v[0],v[1],R,0,0,1,1),d(p[0],p[1],R,0,0,1,1),d(0,c/2,0,0,0,-1,-1),d(p[0],p[1],0,0,0,-1,-1),d(v[0],v[1],0,0,0,-1,-1);for(let[u,w]of[[v,R],[v,0],[p,0],[v,R],[p,0],[p,R]])d(u[0],u[1],w,u[2],u[3],0,0)}return[new Float32Array(i),new Float32Array(X)]}function Qe(s,l,c){let i=new qe({canvas:s,antialias:!0,alpha:!1,powerPreference:"high-performance",stencil:!1});i.setClearColor(new ze(0),1),i.info.autoReset=!1;let X=null;i.debug.onShaderError=(e,o,a,x)=>{X=(e.getShaderInfoLog(a)||"")+(e.getShaderInfoLog(x)||"")||"link"};let d=(e,o=!0)=>{let a=new Fe(e);return a.colorSpace=we,a.flipY=!1,a.generateMipmaps=o,a.minFilter=o?ye:he,a.anisotropy=Math.min(8,i.capabilities.getMaxAnisotropy()),a},y=d(c.badges),v=d(c.you),p=d(c.digits.canvas),u=d(c.words),w=d(c.goal),C=new be(4,4,{depthBuffer:!1,generateMipmaps:!1}),n={uPool:{value:new A},uSun:{value:new V},uLight:{value:0},uRes:{value:new B},uPx:{value:1},uSheet:{value:y},uYou:{value:v},uSheetSize:{value:new B(c.badges.width,c.badges.height)},uShade:{value:C.texture},uDigits:{value:p},uWords:{value:u},uGoal:{value:w},uSay:{value:new A(1,0,1,0)},uNum:{value:new A},uReel:{value:[0,1,2].map(()=>new A)},uTurn:{value:new V},uLine:{value:new A},uStrip:{value:new A},uCellSize:{value:new B(c.digits.cw,c.digits.ch)},uFill:{value:0},uFlash:{value:0}},O={...n,uRes:{value:new B},uPx:{value:1}},_=(e,o,a={},x=n)=>new Te({vertexShader:e,fragmentShader:o,uniforms:x,...a}),q=(e,o)=>{let a=new Le(new Float32Array(e*o),o);return a.setUsage(ge),a},J=q(l,4),Q=q(l,4),Z=q(l,4),le={aPos:J,aRot:Q,aInfo:Z},[Ee,Xe]=je(),U=new Y;U.setAttribute("position",new D(Ee,3)),U.setAttribute("aFace",new D(Xe,4));let ee=new Y;ee.setAttribute("position",new D(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0]),3));for(let e of[U,ee]){for(let o in le)e.setAttribute(o,le[o]);e.instanceCount=l}let $=new Y,ce=[],ve=[];for(let e=0;e<=36;e++)ce.push(e/36,-1,0,e/36,1,0),e<36&&ve.push(e*2,e*2+1,e*2+2,e*2+1,e*2+3,e*2+2);$.setAttribute("position",new D(new Float32Array(ce),3)),$.setIndex(ve);let te=q(420,4),oe=q(420,4),ae=q(420,4),ie=q(420,4);for(let[e,o]of Object.entries({aA:te,aB:oe,aC:ae,aD:ie}))$.setAttribute(e,o);let ue=new Se;ue.setAttribute("position",new D(new Float32Array([-90,0,60,90,0,60,90,0,-120,-90,0,60,90,0,-120,-90,0,-120]),3));let H=(e,o,a,x)=>{let b=new Ce(o,a);return b.frustumCulled=!1,b.renderOrder=x,e.add(b),b},pe={blending:fe,blendEquation:me,blendSrc:re,blendDst:re,depthTest:!1,depthWrite:!1,transparent:!0,side:K},j=new se,G=new se;H(j,ee,_(We,_e,pe,O),0);let $e=H(j,$,_(Ke,Be,pe,O),1);H(G,ue,_(Oe,Ue,{depthTest:!1,depthWrite:!1,side:K}),0),H(G,U,_(ke,Ne,{side:K}),1),H(G,$,_(He,Ge,{transparent:!0,depthWrite:!1,blending:de,side:K}),2);let g=new Re,k,ne=1,xe=1,P=(e,o,a,x,b,T)=>{let z=o*4,S=e.array;S[z]=a,S[z+1]=x,S[z+2]=b,S[z+3]=T};return{renderer:i,size(e,o,a){k=e,ne=a,i.setDrawingBufferSize(e.W,e.H,a);let x=s.width,b=s.height,T=a>1.7?.5:a>1.2?.67:1;C.setSize(Math.ceil(x*T),Math.ceil(b*T)),xe=T,n.uRes.value.set(x,b),O.uRes.value.set(C.width,C.height),g.fov=e.fov*180/Math.PI,g.aspect=e.W/e.H,g.near=1,g.far=200,g.updateProjectionMatrix();let z=e.floor(0,0),S=e.floor(0,e.H),t=e.floor(e.W,e.H*.5);n.uPool.value.set(0,(z[1]+S[1])/2+(e.phone?0:.8),t[0]*(e.phone?1.5:1.02),(S[1]-z[1])/2*1.02),n.uSun.value.set(e.phone?.62:1.05,e.phone?1.2:2.6,e.phone?.4:1.2),n.uLine.value.set(o.l0,o.l1,o.t0,o.t1)},async ready(){for(let o of[y,p,u,w,v])i.initTexture(o),await new Promise(a=>setTimeout(a));i.setRenderTarget(C);let e=i.compileAsync(j,g);i.setRenderTarget(null),await Promise.race([Promise.all([e,i.compileAsync(G,g)]),new Promise(o=>setTimeout(o,6e3))])},print(){v.needsUpdate=!0},words(e){e&&u.dispose(),u.needsUpdate=!0},draw(e){e.people.forEach((t,r)=>{P(J,r,t.x,t.y+t.lift,t.z,t.s),P(Q,r,t.yaw+t.spin,t.lean,t.roll,t.pulse),P(Z,r,t.id,t.g?0:1,0,0)}),J.needsUpdate=Q.needsUpdate=Z.needsUpdate=!0;let o=e.threads.filter(t=>t.alpha+t.flash>.015),a=Math.max(0,o.length-420),x=o.length-a;for(let t=0;t<x;t++){let r=o[a+t],M=r.pa,I=r.pb;P(te,t,M[0],M[1],M[2],r.slack),P(oe,t,I[0],I[1],I[2],r.alpha),P(ae,t,r.grown,r.bead,r.b1,r.b2),P(ie,t,r.twang,r.wide,r.flash,0)}for(let t of[te,oe,ae,ie])t.clearUpdateRanges(),t.addUpdateRange(0,x*4),t.needsUpdate=!0;$.instanceCount=x;let[b,T]=Me(e.reels,c.digits.widths,e.gap),z=-b/2;e.reels.forEach(([t,r,M],I)=>{n.uReel.value[I].set(z,T[I],t,r),z+=T[I]+(t===10?M*M*(3-2*M):1)*e.gap}),n.uTurn.value.set(e.reels[0][2],e.reels[1][2],e.reels[2][2]),n.uNum.value.set(0,e.foot,e.across,e.deep),n.uStrip.value.x=e.half,n.uSay.value.set(e.say.half,e.say.z0,e.say.z1,e.say.k),n.uFill.value=e.fill,n.uLight.value=e.light,n.uFlash.value=e.flash;let S=k.H/2/Math.tan(k.fov/2);if(n.uPx.value=S*ne,O.uPx.value=S*ne*xe,g.position.set(e.cam[0],k.cy+e.cam[1],k.cz+e.cam[2]),g.rotation.set(-k.pitch,0,e.cam[3]),i.info.reset(),i.setRenderTarget(C),i.clear(),i.render(j,g),i.setRenderTarget(null),i.render(G,g),X)throw new Error(X)},lite(e){$e.visible=!e},dispose(){i.dispose(),C.dispose()}}}export{Qe as makeGL};
+}`;function je(){let s=[],{w:l,h:c,r:h,t:q}=L;for(let[y,v,p]of[[l/2-h,h,-90],[l/2-h,c-h,0],[-l/2+h,c-h,90],[-l/2+h,h,180]])for(let u=0;u<=5;u++){let w=(p+u*18)*Math.PI/180;s.push([y+Math.cos(w)*h,v+Math.sin(w)*h,Math.cos(w),Math.sin(w)])}let i=[],X=[],d=(y,v,p,u,w,C,n)=>{i.push(y,v,p),X.push(u,w,C,n)};for(let y=0;y<s.length;y++){let v=s[y],p=s[(y+1)%s.length];d(0,c/2,q,0,0,1,1),d(v[0],v[1],q,0,0,1,1),d(p[0],p[1],q,0,0,1,1),d(0,c/2,0,0,0,-1,-1),d(p[0],p[1],0,0,0,-1,-1),d(v[0],v[1],0,0,0,-1,-1);for(let[u,w]of[[v,q],[v,0],[p,0],[v,q],[p,0],[p,q]])d(u[0],u[1],w,u[2],u[3],0,0)}return[new Float32Array(i),new Float32Array(X)]}function Qe(s,l,c){let i=new Re({canvas:s,antialias:!0,alpha:!1,powerPreference:"high-performance",stencil:!1});i.setClearColor(new ze(0),1),i.info.autoReset=!1;let X=null;i.debug.onShaderError=(e,o,a,x)=>{X=(e.getShaderInfoLog(a)||"")+(e.getShaderInfoLog(x)||"")||"link"};let d=(e,o=!0)=>{let a=new Fe(e);return a.colorSpace=we,a.flipY=!1,a.generateMipmaps=o,a.minFilter=o?ye:he,a.anisotropy=Math.min(8,i.capabilities.getMaxAnisotropy()),a},y=d(c.badges),v=d(c.you),p=d(c.digits.canvas),u=d(c.words),w=d(c.goal),C=new be(4,4,{depthBuffer:!1,generateMipmaps:!1}),n={uPool:{value:new E},uSun:{value:new V},uLight:{value:0},uRes:{value:new O},uPx:{value:1},uSheet:{value:y},uYou:{value:v},uSheetSize:{value:new O(c.badges.width,c.badges.height)},uShade:{value:C.texture},uDigits:{value:p},uWords:{value:u},uGoal:{value:w},uSay:{value:new E(1,0,1,0)},uNum:{value:new E},uReel:{value:[0,1,2].map(()=>new E)},uTurn:{value:new V},uLine:{value:new E},uStrip:{value:new E},uCellSize:{value:new O(c.digits.cw,c.digits.ch)},uFill:{value:0},uFlash:{value:0}},K={...n,uRes:{value:new O},uPx:{value:1}},_=(e,o,a={},x=n)=>new Te({vertexShader:e,fragmentShader:o,uniforms:x,...a}),R=(e,o)=>{let a=new Le(new Float32Array(e*o),o);return a.setUsage(ge),a},J=R(l,4),Q=R(l,4),Z=R(l,4),le={aPos:J,aRot:Q,aInfo:Z},[Ie,Xe]=je(),U=new Y;U.setAttribute("position",new D(Ie,3)),U.setAttribute("aFace",new D(Xe,4));let ee=new Y;ee.setAttribute("position",new D(new Float32Array([-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0]),3));for(let e of[U,ee]){for(let o in le)e.setAttribute(o,le[o]);e.instanceCount=l}let $=new Y,ce=[],ve=[];for(let e=0;e<=36;e++)ce.push(e/36,-1,0,e/36,1,0),e<36&&ve.push(e*2,e*2+1,e*2+2,e*2+1,e*2+3,e*2+2);$.setAttribute("position",new D(new Float32Array(ce),3)),$.setIndex(ve);let te=R(420,4),oe=R(420,4),ae=R(420,4),ie=R(420,4);for(let[e,o]of Object.entries({aA:te,aB:oe,aC:ae,aD:ie}))$.setAttribute(e,o);let ue=new Se;ue.setAttribute("position",new D(new Float32Array([-90,0,60,90,0,60,90,0,-120,-90,0,60,90,0,-120,-90,0,-120]),3));let H=(e,o,a,x)=>{let b=new Ce(o,a);return b.frustumCulled=!1,b.renderOrder=x,e.add(b),b},pe={blending:fe,blendEquation:me,blendSrc:re,blendDst:re,depthTest:!1,depthWrite:!1,transparent:!0,side:B},j=new se,G=new se;H(j,ee,_(We,_e,pe,K),0);let $e=H(j,$,_(Be,Oe,pe,K),1);H(G,ue,_(Ke,Ue,{depthTest:!1,depthWrite:!1,side:B}),0),H(G,U,_(ke,Ne,{side:B}),1),H(G,$,_(He,Ge,{transparent:!0,depthWrite:!1,blending:de,side:B}),2);let g=new qe,k,ne=1,xe=1,P=(e,o,a,x,b,T)=>{let z=o*4,S=e.array;S[z]=a,S[z+1]=x,S[z+2]=b,S[z+3]=T};return{renderer:i,size(e,o,a){k=e,ne=a,i.setDrawingBufferSize(e.W,e.H,a);let x=s.width,b=s.height,T=a>1.7?.5:a>1.2?.67:1;C.setSize(Math.ceil(x*T),Math.ceil(b*T)),xe=T,n.uRes.value.set(x,b),K.uRes.value.set(C.width,C.height),g.fov=e.fov*180/Math.PI,g.aspect=e.W/e.H,g.near=1,g.far=200,g.updateProjectionMatrix();let z=e.floor(0,0),S=e.floor(0,e.H),t=e.floor(e.W,e.H*.5);n.uPool.value.set(0,(z[1]+S[1])/2+(e.phone?0:.8),t[0]*(e.phone?1.5:1.02),(S[1]-z[1])/2*1.02),n.uSun.value.set(e.phone?.62:1.05,e.phone?1.2:2.6,e.phone?.4:1.2),n.uLine.value.set(o.l0,o.l1,o.t0,o.t1)},async ready(){for(let o of[y,p,u,w,v])i.initTexture(o),await new Promise(a=>setTimeout(a));i.setRenderTarget(C);let e=i.compileAsync(j,g);i.setRenderTarget(null),await Promise.race([Promise.all([e,i.compileAsync(G,g)]),new Promise(o=>setTimeout(o,6e3))])},print(){v.needsUpdate=!0},words(e){e&&u.dispose(),u.needsUpdate=!0},draw(e){e.people.forEach((t,r)=>{P(J,r,t.x,t.y+t.lift,t.z,t.s),P(Q,r,t.yaw+t.spin,t.lean,t.roll,t.pulse),P(Z,r,t.id,t.g?0:1,0,0)}),J.needsUpdate=Q.needsUpdate=Z.needsUpdate=!0;let o=e.threads.filter(t=>t.alpha+t.flash>.015),a=Math.max(0,o.length-420),x=o.length-a;for(let t=0;t<x;t++){let r=o[a+t],M=r.pa,A=r.pb;P(te,t,M[0],M[1],M[2],r.slack),P(oe,t,A[0],A[1],A[2],r.alpha),P(ae,t,r.grown,r.bead,r.b1,r.b2),P(ie,t,r.twang,r.wide,r.flash,0)}for(let t of[te,oe,ae,ie])t.clearUpdateRanges(),t.addUpdateRange(0,x*4),t.needsUpdate=!0;$.instanceCount=x;let[b,T]=Me(e.reels,c.digits.widths,e.gap),z=-b/2;e.reels.forEach(([t,r,M],A)=>{n.uReel.value[A].set(z,T[A],t,r),z+=T[A]+(t===10?M*M*(3-2*M):1)*e.gap}),n.uTurn.value.set(e.reels[0][2],e.reels[1][2],e.reels[2][2]),n.uNum.value.set(0,e.foot,e.across,e.deep),n.uStrip.value.x=e.half,n.uSay.value.set(e.say.half,e.say.z0,e.say.z1,e.say.k),n.uFill.value=e.fill,n.uLight.value=e.light,n.uFlash.value=e.flash;let S=k.H/2/Math.tan(k.fov/2);if(n.uPx.value=S*ne,K.uPx.value=S*ne*xe,g.position.set(e.cam[0],k.cy+e.cam[1],k.cz+e.cam[2]),g.rotation.set(-k.pitch,0,e.cam[3]),i.info.reset(),i.setRenderTarget(C),i.clear(),i.render(j,g),i.setRenderTarget(null),i.render(G,g),X)throw new Error(X)},lite(e){$e.visible=!e},dispose(){i.dispose(),C.dispose()}}}export{Qe as makeGL};

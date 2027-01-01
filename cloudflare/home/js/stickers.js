@@ -1,4 +1,5 @@
 // Peel a sticker off the sheet and put it on a badge you already have. NetWorker does this before the event; here the visitor gets to try it.
+// The sticker goes on the back: the badge turns over, takes it, and turns face up again with its "Tap here" mark over the same spot.
 // The desk, sheet and badges are ordinary HTML; one canvas on top draws the stickers. Positions come from the CSS.
 import { sides, drawSticker, lifted, CURL } from './stickers-peel.js';
 const { sin, cos, PI, max, min, abs, hypot, atan2, exp, sqrt } = Math;
@@ -6,7 +7,7 @@ const STEP = 1 / 120, POP = 1.26;              // POP: share of the sticker's ra
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const out = t => 1 - (1 - t) ** 4, inOut = t => t < .5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
 const turnTo = (a, b, t) => a + atan2(sin(b - a), cos(b - a)) * t;
-const SAY = ['Done. Those badges are ready to track.', 'One to go.', 'Two to go.', 'Three to go.'];
+const SAY = ['Done. Hidden, and ready to track.', 'One to go.', 'Two to go.', 'Three to go.'];
 
 export function mount(el, ctx) {
   const $ = q => el.querySelector(q), desk = $('.desk'), sheetEl = $('.sheet'), status = $('.status'), again = $('.again');
@@ -17,7 +18,8 @@ export function mount(el, ctx) {
   const slots = [...el.querySelectorAll('.slot')].map(e => ({ el: e, x: 0, y: 0 }));
   const sheet = { x: 0, y: 0, r: 0, dx: 0, dy: 0, vx: 0, vy: 0 };
   const badges = ['hello', 'conf', 'corp'].map(n => {
-    const b = $('.' + n); return { name: n, el: b, body: b.querySelector('.body'), sticker: null, s: 1, vs: 0, dx: 0, dy: 0, vx: 0, vy: 0, dr: 0, vr: 0 };
+    const b = $('.' + n); return { name: n, el: b, body: b.querySelector('.body'), sticker: null, f: 0, vf: 0, until: -9, s: 1, vs: 0,   // f: 0 face up, 1 turned over; until: stays turned over till then
+      dx: 0, dy: 0, vx: 0, vy: 0, dr: 0, vr: 0 };
   });
   /* mode: rest (lying on something) | pull (being peeled by hand) | held | go (on its own way somewhere) */
   const stickers = slots.map((slot, i) => {
@@ -36,13 +38,13 @@ export function mount(el, ctx) {
     sheet.x = sheetEl.offsetLeft + sheetEl.offsetWidth / 2; sheet.y = sheetEl.offsetTop + sheetEl.offsetHeight / 2;
     const c = cos(sheet.r), s = sin(sheet.r);
     for (const q of slots) { const e = q.el, x = e.offsetLeft + e.offsetWidth / 2 - sheetEl.offsetWidth / 2, y = e.offsetTop + e.offsetHeight / 2 - sheetEl.offsetHeight / 2; q.x = sheet.x + x * c - y * s; q.y = sheet.y + x * s + y * c; q.shown = e.offsetWidth > 0; }
-    for (const b of badges) { const e = b.el, st = getComputedStyle(e); b.w = e.offsetWidth; b.h = e.offsetHeight; b.x = e.offsetLeft + b.w / 2; b.y = e.offsetTop + b.h / 2; b.r = parseFloat(st.getPropertyValue('--r')) * PI / 180; b.sx = (parseFloat(st.getPropertyValue('--sx')) / 100 - .5) * b.w; b.sy = (parseFloat(st.getPropertyValue('--sy')) / 100 - .5) * b.h; }
+    for (const b of badges) { const e = b.el, st = getComputedStyle(e); b.w = e.offsetWidth; b.h = e.offsetHeight; b.x = e.offsetLeft + b.w / 2; b.y = e.offsetTop + b.h / 2; b.r = parseFloat(st.getPropertyValue('--r')) * PI / 180; b.sx = (.5 - parseFloat(st.getPropertyValue('--sx')) / 100) * b.w; b.sy = (parseFloat(st.getPropertyValue('--sy')) / 100 - .5) * b.h; }
     const R2 = slots[0].el.offsetWidth / 2, d = min(devicePixelRatio || 1, cap, sqrt(8e6 / (W * H)));
     if (R2 !== R || d !== dpr || !art) { R = R2; dpr = d; art = sides(R, dpr); }
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.left = -left + 'px'; cv.style.top = top + 'px';
     ox = left;
     for (const s of stickers) {
-      s.shown = s.slot.shown || !!s.on; s.grab.style.width = s.grab.style.height = R * 2 + 'px'; s.grab.hidden = !s.shown;
+      s.shown = s.slot.shown || !!s.on; s.grab.style.width = s.grab.style.height = R * 2 + 'px'; s.grab.hidden = !s.shown || !!s.on;
       if (s.mode === 'rest') settle(s);
     }
     draw();
@@ -50,7 +52,7 @@ export function mount(el, ctx) {
   /** Where a sticker lies when it's on the sheet or a badge, wherever that has been nudged to. */
   function pose(s, to = s.on) {
     if (!to) return { x: s.slot.x + sheet.dx, y: s.slot.y + sheet.dy, r: sheet.r + s.lr };
-    const r = to.r + to.dr, c = cos(r) * to.s, n = sin(r) * to.s, x = s.lx * to.w, y = s.ly * to.h;
+    const r = to.r + to.dr, c = cos(r) * to.s, n = sin(r) * to.s, x = s.lx * to.w * -cos(to.f * PI), y = s.ly * to.h;   // seen from the front, left is right
     return { x: to.x + to.dx + x * c - y * n, y: to.y + to.dy + x * n + y * c, r: r + s.br };
   }
   function settle(s) {
@@ -83,27 +85,31 @@ export function mount(el, ctx) {
   }
   function release(s) { if (s.on) { s.on.sticker = null; s.on = null; report(); } }
   const start = s => { s.mode = 'go'; s.t = 0; s.from = { x: s.x, y: s.y, r: s.rot, a: s.a, z: s.z, ang: s.ang }; s.grab.hidden = true; wake(); };
-  /** Held over a badge and let go: straight down onto it. */
-  function press(s, b, x, y) { claim(s, b, x, y); s.plan = 'press'; start(s); }
+  /** Held over a badge and let go: straight down onto it, at its place on the back. */
+  function press(s, b) { claim(s, b, b.sx, b.sy); s.plan = 'press'; start(s); }
   /** Peels itself off wherever it is and flies to badge b. */
   function send(s, b, wait = 0) { claim(s, b, b.sx, b.sy); s.plan = 'send'; start(s); s.t = -wait; }
   /** Back to its own place on the sheet. */
-  function home(s, wait = 0) { const stuck = s.mode === 'rest'; release(s); s.plan = stuck ? 'unsend' : 'home'; start(s); s.t = -wait; s.side = Math.random() < .5 ? -1 : 1; }
+  function home(s, wait = 0) {
+    const stuck = s.mode === 'rest', b = s.on; s.was = b;
+    if (b) { wait += .36; b.until = time + wait + .4; const f = b.f; b.f = 1; settle(s); b.f = f; }      // the badge turns over first
+    release(s); s.plan = stuck ? 'unsend' : 'home'; start(s); s.t = -wait; s.side = Math.random() < .5 ? -1 : 1;
+  }
 
   function land(s, hard) {
-    s.mode = 'rest'; s.a = 0; s.va = 0; s.want = 0; settle(s); s.hit = time; s.hitBy = hard; s.grab.hidden = !s.shown;
+    s.mode = 'rest'; s.a = 0; s.va = 0; s.want = 0; settle(s); s.hit = time; s.hitBy = hard; s.grab.hidden = !s.shown || !!s.on;
     const b = s.on;
     ctx.sound.play('stick', { pitch: b ? .4 + Math.random() * .3 : .8, gain: hard });
     if (!b) return;
     // The badge takes the push: down, a little away from the thumb, and round if it was hit off centre.
-    b.vs -= .62; b.vx += s.lx * 46; b.vy += 34 + s.ly * 30; b.vr += s.lx * .5 * (s.ly < 0 ? -1 : 1);
+    b.until = time + .62; b.vs -= .62; b.vx += s.lx * 46; b.vy += 34 + s.ly * 30; b.vr += s.lx * .5 * (s.ly < 0 ? -1 : 1);
     rings.push({ s, t: time });
     if (badges.every(q => q.sticker && q.sticker.mode === 'rest')) ready();
   }
   function ready() {
     const p = badges.map(b => b.sticker);
-    // One after the other, like roll call: a ring, a note, and the badge gives a small nod.
-    p.forEach((s, i) => rings.push({ s, t: time + .42 + i * .19, soft: true, pitch: .35 + i * .25 }));
+    // All face up again. One after the other, like roll call: a ring from the mark, a note, and the badge gives a small nod.
+    p.forEach((s, i) => rings.push({ s, t: time + 1.12 + i * .19, soft: true, pitch: .35 + i * .25 }));
   }
 
   /** One step of a sticker on its own way. Times are in seconds. */
@@ -142,6 +148,8 @@ export function mount(el, ctx) {
   }
 
   /* ---- Physics ---- */
+  /** Should this badge lie on its face? While a sticker is in the hand or on its way, and a moment after. */
+  const over = b => b.sticker ? b.sticker.mode !== 'rest' || time < b.until : held?.mode === 'held' || time < b.until;
   const spring = (o, p, v, to, k, c, dt) => { o[v] += ((to - o[p]) * k - o[v] * c) * dt; o[p] += o[v] * dt; };
   function step(dt) {
     time += dt;
@@ -155,7 +163,9 @@ export function mount(el, ctx) {
       else travelStep(s, dt);
     }
     spring(sheet, 'dx', 'vx', px, 420, 26, dt); spring(sheet, 'dy', 'vy', py, 420, 26, dt);
-    for (const b of badges) { spring(b, 's', 'vs', 1, 520, 21, dt); spring(b, 'dx', 'vx', 0, 420, 24, dt); spring(b, 'dy', 'vy', 0, 420, 24, dt); spring(b, 'dr', 'vr', 0, 420, 24, dt); }
+    for (const b of badges) {
+      spring(b, 'f', 'vf', over(b) ? 1 : 0, 330, 34, dt); if (b.f < 0 || b.f > 1) { b.f = clamp(b.f, 0, 1); b.vf = 0; }
+      spring(b, 's', 'vs', 1, 520, 21, dt); spring(b, 'dx', 'vx', 0, 420, 24, dt); spring(b, 'dy', 'vy', 0, 420, 24, dt); spring(b, 'dr', 'vr', 0, 420, 24, dt); }
   }
   function settleXY(s) { const p = pose(s); s.x = p.x; s.y = p.y; s.rot = p.r; }
 
@@ -174,12 +184,11 @@ export function mount(el, ctx) {
     if (s.a > R * (s.ripped + .3)) { s.ripped += .42; ctx.sound.play('peel', { pitch: min(1, s.ripped * .6), gain: .55 }); }
     if (s.a > R * POP) {
       s.mode = 'held'; s.vz = 9; s.vx = cos(s.ang) * 240; s.vy = sin(s.ang) * 240; ctx.sound.play('peel', { pitch: 1 });
-      if (s.on) { const b = s.on; b.vx -= cos(s.ang) * 40; b.vy -= sin(s.ang) * 40; b.vs += .3; } else { sheet.vx -= cos(s.ang) * 110; sheet.vy -= sin(s.ang) * 110; }
-      release(s); s.grab.hidden = false;
+      sheet.vx -= cos(s.ang) * 110; sheet.vy -= sin(s.ang) * 110;
       return;
     }
     const pull = min(1, s.a / R) * R * .07;
-    if (s.on) { s.on.dx += cos(s.ang) * pull * dt * 12; s.on.dy += sin(s.ang) * pull * dt * 12; } else tug([cos(s.ang) * pull, sin(s.ang) * pull]);
+    tug([cos(s.ang) * pull, sin(s.ang) * pull]);
   }
 
   function heldStep(s, dt) {
@@ -206,21 +215,29 @@ export function mount(el, ctx) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, ox * dpr, -top * dpr);
     const one = s => {
       if (!s.shown && s.mode === 'rest') return;
+      const b = s.mode === 'rest' ? s.on : s.t < 0 ? s.was : null, wide = b ? -cos(b.f * PI) : 1; if (wide < .03) return;   // on the back of a badge that's face up
       const h = time - s.hit, bt = time - (s.beat ?? 1e9);
       let k = h < 1 ? 1 - .1 * s.hitBy * exp(-h * 11) * cos(h * 30) : 1; if (bt > 0 && bt < .5) k += .09 * sin(bt / .5 * PI);
       if (s.mode !== 'rest') k *= 1 + .07 * min(1, s.z);
-      drawSticker(g, art, { x: s.x, y: s.y, rot: s.rot, ang: s.ang, a: s.a, z: s.z, scale: k, slide: .3 + (s.x * .8 + s.y) / (13 * R) + s.rot * .2, dpr });
+      const at = b ? pose(s, b) : s;
+      if (b) { const r = b.r + b.dr; g.save(); g.translate(at.x, at.y); g.rotate(r); g.scale(wide, 1); g.rotate(-r); g.translate(-at.x, -at.y); }
+      drawSticker(g, art, { x: at.x, y: at.y, rot: s.rot, ang: s.ang, a: s.a, z: s.z, scale: k, slide: .3 + (s.x * .8 + s.y) / (13 * R) + s.rot * .2, dpr });
+      if (b) g.restore();
     };
     const rest = s => s.mode === 'rest', moving = s => !rest(s) && s.t < 0;
     stickers.filter(s => rest(s) || moving(s)).forEach(one); rings.forEach(ring); stickers.filter(s => !rest(s) && !moving(s)).forEach(one);
     const px = v => v.toFixed(2) + 'px';
-    for (const b of badges) b.body.style.transform = abs(b.s - 1) + abs(b.dx) + abs(b.dy) + abs(b.dr) * 100 < .002 ? '' : `translate(${px(b.dx)},${px(b.dy)}) rotate(${b.dr.toFixed(5)}rad) scale(${b.s.toFixed(4)})`;
+    for (const b of badges) {
+      const k = b.s * (1 + .04 * sin(b.f * PI)), back = b.f > .5;
+      b.body.style.transform = b.f + abs(b.s - 1) + abs(b.dx) + abs(b.dy) + abs(b.dr) * 100 < .002 ? '' : `translate(${px(b.dx)},${px(b.dy)}) rotate(${b.dr.toFixed(5)}rad) scale(${(k * max(.02, abs(cos(b.f * PI)))).toFixed(4)},${k.toFixed(4)})`;
+      b.el.classList.toggle('back', back); if (back || ctx.reduce) b.el.classList.toggle('tagged', !!b.sticker);      // the mark changes while nobody sees the front
+    }
     sheetEl.style.translate = abs(sheet.dx) + abs(sheet.dy) < .02 ? '' : px(sheet.dx) + ' ' + px(sheet.dy);
   }
   const calm = (...v) => v.every(x => abs(x) < .02);
   function busy() {
     return stickers.some(s => s.mode !== 'rest' || abs(s.a - s.want * R) > .05 || abs(s.va) > .3 || time - s.hit < .8 || (s.beat && time < s.beat + .6))
-      || rings.length || !calm(sheet.dx, sheet.dy, sheet.vx / 9, sheet.vy / 9) || badges.some(b => !calm((b.s - 1) * 60, b.vs * 6, b.dx, b.dy, b.vx / 9, b.vy / 9, b.dr * 60, b.vr * 6));
+      || rings.length || !calm(sheet.dx, sheet.dy, sheet.vx / 9, sheet.vy / 9) || badges.some(b => over(b) || !calm(b.f * 9, b.vf, (b.s - 1) * 60, b.vs * 6, b.dx, b.dy, b.vx / 9, b.vy / 9, b.dr * 60, b.vr * 6));
   }
   function frame(now) {
     raf = 0; const dt = min(.05, (now - last) / 1000 || STEP); last = now; acc += dt;
@@ -246,8 +263,10 @@ export function mount(el, ctx) {
   const nearest = b => stickers.filter(s => !s.on && s.mode === 'rest' && s.slot.shown).sort((p, q) => hypot(p.x - b.x, p.y - b.y) - hypot(q.x - b.x, q.y - b.y))[0];
   function place(s, b) {
     touched = true; s.want = 0;
-    if (ctx.reduce) { claim(s, b, b.sx, b.sy); settle(s); draw(); } else send(s, b);
+    if (ctx.reduce) { claim(s, b, b.sx, b.sy); still(s); } else send(s, b);
   }
+  /** Without motion a badge simply lies face down with its sticker showing. */
+  function still(s) { for (const b of badges) b.f = +!!b.sticker; settle(s); s.grab.hidden = !s.shown || !!s.on; draw(); }
   function edge(s, x, y) { const dx = x - s.x, dy = y - s.y; s.rim = min(1, hypot(dx, dy) / R); s.inward = s.rim > .08 ? atan2(-dy, -dx) : -.7; if (s.a < R * .06) s.ang = s.inward; else s.ang = turnTo(s.ang, s.inward, .25); }
   /* Safari only: a quick push up that starts on a sticker is somebody scrolling, so scroll, and coast a little after. */
   const byHand = !CSS.supports('touch-action', 'pan-down');
@@ -284,13 +303,12 @@ export function mount(el, ctx) {
       if (ptr.scroll) { if (v.timeStamp - ptr.t < 60) coast(ptr.v); wake(); return; }
       if (s.mode === 'held') {
         const b = drop && (badgeAt(ptr.x, ptr.y) || badgeAt(s.x, s.y));
-        if (b) { const [lx, ly] = inside(b, ...(badgeAt(s.x, s.y) === b ? [s.x, s.y] : [ptr.x, ptr.y]), R * 2); press(s, b, lx, ly); } else home(s);
+        if (b) press(s, b); else home(s);
         return;
       }
       if (!ctx.reduce) s.mode = 'rest';                 // not far enough: it rolls flat again
       if (drop && !s.moved) {
-        if (!s.on) { const b = next(); if (b) place(s, b); }
-        else { rings.push({ s, t: time }); s.hit = time; s.hitBy = .6; ctx.sound.play('tap'); }
+        const b = next(); if (b) place(s, b);
       } else if (s.a > R * .3) ctx.sound.play('stick', { pitch: .9, gain: .4 });
       wake();
     };
@@ -300,14 +318,14 @@ export function mount(el, ctx) {
     touched = true; const s = b.sticker;
     if (s) {                                            // pressed again: take it off (but not on a double click)
       if (s.mode !== 'rest' || performance.now() - b.when < 1100) return;
-      if (ctx.reduce) { release(s); settle(s); draw(); } else home(s);
+      if (ctx.reduce) { release(s); still(s); } else home(s);
       return;
     }
     const n = nearest(b); if (n) { b.when = performance.now(); place(n, b); }
   });
   again.addEventListener('click', () => {
     rings.length = 0;
-    badges.map(b => b.sticker).forEach((s, i) => { if (!s) return; if (ctx.reduce) { release(s); settle(s); } else home(s, i * .11); });
+    badges.map(b => b.sticker).forEach((s, i) => { if (!s) return; if (ctx.reduce) { release(s); still(s); } else home(s, i * .11); });
     badges[0].el.focus({ preventScroll: true }); draw();
   });
 

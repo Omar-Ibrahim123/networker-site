@@ -11,7 +11,7 @@ export async function hang(el, { ctx, small, reach, late, fail, rippleAt }) {
   const box = el.querySelector('.hero-badge'), hit = el.querySelector('.hero-hit'), stage = el.querySelector('.hero-stage'), tap = el.querySelector('.hero-tap'), phoneEl = el.querySelector('.hero-phone');
   const canvas = document.createElement('canvas'); canvas.className = 'hero-gl'; canvas.setAttribute('aria-hidden', 'true');
   const under = document.createElement('canvas'); under.className = 'hero-under'; under.setAttribute('aria-hidden', 'true');
-  const scene = await makeScene(canvas, under, el.querySelector('.hero-qr').getAttribute('d'));
+  const scene = await makeScene(canvas, under);
 
   /* ---- Layout ---- */
   let stale = false, dead = false, m = null, top = 0, strapLen = 0, phone = null, steps = [], level = 0;
@@ -115,7 +115,7 @@ export async function hang(el, { ctx, small, reach, late, fail, rippleAt }) {
     let r = null;
     if (ring.power) { const t = (now - ring.t0) / 1000, size = Math.max(innerWidth, 700); ring.r = rippleAt(t, size) / m.S; ring.k = ring.power * Math.max(0, 1 - t / 1.5) ** 1.4; if (t > 1.5) ring.power = 0; else r = ring; }
     scene.draw({ c: centre, u: ux, v: uy, n: uz, slot, hx, hy, hz, chains: lines, high: centre.z, ring: r });
-    // The same pose for the invisible element on top, so the sticker's button is always where you see the sticker.
+    // The same pose for the invisible element on top, so the button is always where you see the badge.
     const S = m.S, ox = centre.x - ux.x * W / 2 + uy.x * H / 2, oy = centre.y - ux.y * W / 2 + uy.y * H / 2, oz = centre.z - ux.z * W / 2 + uy.z * H / 2 + 5;
     hit.style.transform = `matrix3d(${[ux.x, -ux.y, ux.z, 0, -uy.x, uy.y, -uy.z, 0, uz.x, -uz.y, uz.z, 0, m.cx + ox * S, m.cy - oy * S, oz * S, 1].map(n => +n.toFixed(5)).join()})`;
     el.classList.toggle('flipped', uz.z < 0);
