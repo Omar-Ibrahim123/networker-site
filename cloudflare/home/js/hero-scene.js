@@ -207,7 +207,7 @@ export async function makeScene(canvas, under, qr) {
   const P = print.CARD;
   add(slab(round(0, 0, P.w, P.h, 9), [], 2.4, .8, [-P.w / 2, -P.h / 2, P.w, P.h]), paper, card, -P.y);
   const disc = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [c * 46, s * 46, c, s]; });
-  add(slab(disc, [], 2.4, 1.2, [-48, -48, 96, 96]), stick, card, -133, 6.4).position.x = -70;
+  const spot = add(slab(disc, [], 2.4, 1.2, [-48, -48, 96, 96]), stick, card, -print.SPOT.y, 6.4); spot.position.x = print.SPOT.x; spot.scale.x = spot.scale.y = print.SPOT.r / 46;   // drawn 46 in radius, shown about real size
   const holder = add(slab(round(0, 0, 300, 420, 20), [round(0, 191.5, 56, 14, 6.9, true, 8)], 11, 4, [-150, -210, 300, 420]), plastic, card); holder.renderOrder = 2;
 
   // Clip: a crimp that holds both straps, a swivel, and a loop that goes through the slot. Hook's origin is the slot.

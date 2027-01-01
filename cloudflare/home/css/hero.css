@@ -28,7 +28,7 @@ html:not(.js) .hero-status{visibility:hidden}
 .hero-hit{position:absolute;left:calc(var(--bx) - var(--bw)/2);top:var(--by);width:var(--bw);height:calc(var(--bw)*1.4);border-radius:calc(var(--bw)*.066);transform-origin:0 0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .hero.live .hero-hit{left:0;top:0;pointer-events:auto;cursor:grab;touch-action:pan-y pinch-zoom}
 .hero.live.held .hero-hit,.hero.live.held .hero-tap{cursor:grabbing}
-.hero-tap{position:absolute;left:11.300%;top:70.700%;width:30.700%;aspect-ratio:1;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;touch-action:pan-y pinch-zoom}
+.hero-tap{position:absolute;left:9.500%;top:73.690%;width:25%;aspect-ratio:1;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;touch-action:pan-y pinch-zoom}
 .hero-tap:focus-visible{outline:4px solid var(--ink);outline-offset:3px;border-radius:50%}
 .hero.flipped .hero-tap{pointer-events:none}
 html:not(.js) .hero-tap{display:none}

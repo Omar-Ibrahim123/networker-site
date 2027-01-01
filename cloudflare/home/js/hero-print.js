@@ -20,6 +20,8 @@ function words(g, t, x, y, font, track, fit) {
 }
 
 export const CARD = { w: 276, h: 372, y: 12 };       // the paper inside the holder; y = its centre below the holder's
+/** Where the sticker is on the badge, y down. About an inch across on a 4-inch badge. hero.html and .hero-tap in hero.css match it. */
+export const SPOT = { x: -84, y: 137, r: 32 };
 
 export function front(k, qr) {
   const [c, g] = sheet(CARD.w, CARD.h, k); g.translate(0, -CARD.y);
@@ -31,7 +33,7 @@ export function front(k, qr) {
   words(g, 'Founder, NetWorker', -116, 12, '400 18px "Plex"', 0);
   g.save(); g.translate(40, 98); g.scale(3.71, 3.71); g.fill(new Path2D(qr)); g.restore();
   // The sticker's shadow on the paper, seen through the clear front.
-  for (const [dx, dy, b, a] of [[-5, 5, 9, .3], [-1.500, 1.500, 3, .4]]) { g.save(); g.shadowColor = `rgba(20,26,20,${a})`; g.shadowBlur = b * k; g.shadowOffsetX = (1000 + dx) * k; g.shadowOffsetY = dy * k; g.beginPath(); g.arc(-70 - 1000, 133, 45.500, 0, 7); g.fill(); g.restore(); }
+  for (const [dx, dy, b, a] of [[-4, 4, 7, .3], [-1.500, 1.500, 3, .4]]) { g.save(); g.shadowColor = `rgba(20,26,20,${a})`; g.shadowBlur = b * k; g.shadowOffsetX = (1000 + dx) * k; g.shadowOffsetY = dy * k; g.beginPath(); g.arc(SPOT.x - 1000, SPOT.y, SPOT.r - .5, 0, 7); g.fill(); g.restore(); }
   return c;
 }
 export function back(k) {
