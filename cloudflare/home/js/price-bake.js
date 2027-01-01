@@ -32,7 +32,7 @@ const ell = (x, y, z, a, b, c) => { const k = len(x / a, y / b, z / c), g = len(
 
 /* Distance to a person, plus which part it is: 0 jacket 1 skin 2 hair 3 badge 4 phone 5 lanyard */
 let hitPart = 0;
-const BY = .455, TILT = -.34;                               // badge centre height, and its lean: it rests on the belly, facing up at us, so the sticker looks round
+const BY = .455, TILT = -.34;                               // badge centre height, and its lean: it rests on the belly, facing up at us, so it reads from above
 function torso(x, y, z) {
   const zz = z / .8;
   let d = cap(x, y, zz, 0, .1, 0, 0, .55, 0, .172, .118) * .82;
@@ -85,13 +85,9 @@ function paint(part, x, y, p) {
   if (part === 2) return hex(p[2]);
   if (part === 4) return hex('#101613');
   if (part === 5) return hex(p[0] === PALE || p[0] === SAGE ? '#17241D' : '#F2C230');
-  const v = (y - BY) / Math.cos(TILT);                      // the badge: a name, and the sticker
-  const dot = len(x, v + .03) - .062;
-  if (dot < 0) {
-    const a = x + .024, b = v + .03;                        // three little arcs
-    for (const r of [.015, .032, .048]) if (Math.abs(len(a, b) - r) < .0036 && a > Math.abs(b) * .75) return hex('#14201A');
-    return hex('#FFC61C');
-  }
+  const v = (y - BY) / Math.cos(TILT);                      // the badge: a name, and the tap mark (the sticker is behind it)
+  const a = x + .024, b = v + .045;                         // three little arcs, where you tap
+  for (const r of [.015, .032, .048]) if (Math.abs(len(a, b) - r) < .0042 && a > Math.abs(b) * .75) return hex('#14201A');
   if (Math.abs(v - .069) < .012 && Math.abs(x) < .05) return hex('#14201A');
   return hex('#FFFFFF');
 }

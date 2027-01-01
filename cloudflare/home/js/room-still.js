@@ -94,8 +94,8 @@ export function drawStill(el, canvas, s) {
     c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = INK;
     const name = you ? el.querySelector('.room-name').value.trim() || 'You' : m.name; fit(c, name, you ? 900 : 800, you ? 27 : 23, you ? 80 : 88); c.fillText(name, you ? 10 : 6, 42);
     c.fillStyle = you ? INK : '#4E5B54'; fit(c, m.role, 600, you ? 11 : 12.5, 88, 'Plex'); c.fillText(m.role, you ? 10.5 : 6.5, 57);
-    const sx = you ? 29 : 25, sy = (CH - (you ? .34 : .3)) * u, sr = you ? 18 : 16.5; c.fillStyle = you ? INK : STICKER; c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill();
-    c.strokeStyle = you ? STICKER : INK; c.lineWidth = sr * .155; c.lineCap = 'round';
+    const sx = (.5 + CARD.sx) * u, sy = (CH - CARD.sy) * u, sr = CARD.sr * u;
+    c.strokeStyle = INK; c.lineWidth = sr * .155; c.lineCap = 'round';
     for (const [cx, r, h] of [[-10.87, 6, 3.5], [-10, 10, 6], [-9.12, 14, 8.5]]) { const n = Math.atan2(h, sqrt(r * r - h * h)); c.beginPath(); c.arc(sx + cx * sr / 17, sy, r * sr / 17, -n, n); c.stroke(); }
     base();
   }

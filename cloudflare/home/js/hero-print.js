@@ -20,10 +20,10 @@ function words(g, t, x, y, font, track, fit) {
 }
 
 export const CARD = { w: 276, h: 372, y: 12 };       // the paper inside the holder; y = its centre below the holder's
-/** Where the sticker is on the badge, y down. About an inch across on a 4-inch badge. hero.html and .hero-tap in hero.css match it. */
-export const SPOT = { x: -84, y: 137, r: 32 };
+/** Where the sticker is: on the back, bottom middle, y down. About an inch across on a 4-inch badge. The front has a small "Tap here" over it (also in hero.html). */
+export const SPOT = { x: 0, y: 144, r: 32 };
 
-export function front(k, qr) {
+export function front(k) {
   const [c, g] = sheet(CARD.w, CARD.h, k); g.translate(0, -CARD.y);
   g.fillStyle = '#FBFBF9'; g.fillRect(-150, -210, 300, 420);
   g.fillStyle = INK;
@@ -31,16 +31,15 @@ export function front(k, qr) {
   words(g, 'Omar', -118, -70, '900 50.5px "Archivo Wide"', -2);
   words(g, 'Ibrahim', -118, -22, '900 50.5px "Archivo Wide"', -2);
   words(g, 'Founder, NetWorker', -116, 12, '400 18px "Plex"', 0);
-  g.save(); g.translate(40, 98); g.scale(3.71, 3.71); g.fill(new Path2D(qr)); g.restore();
-  // The sticker's shadow on the paper, seen through the clear front.
-  for (const [dx, dy, b, a] of [[-4, 4, 7, .3], [-1.500, 1.500, 3, .4]]) { g.save(); g.shadowColor = `rgba(20,26,20,${a})`; g.shadowBlur = b * k; g.shadowOffsetX = (1000 + dx) * k; g.shadowOffsetY = dy * k; g.beginPath(); g.arc(SPOT.x - 1000, SPOT.y, SPOT.r - .5, 0, 7); g.fill(); g.restore(); }
+  wave(g, 0, 126, 1.6, INK); g.textAlign = 'center'; words(g, 'Tap here', 0, 171, '850 16px "Archivo Wide"', -.2);
   return c;
 }
 export function back(k) {
   const [c, g] = sheet(CARD.w, CARD.h, k); g.translate(0, -CARD.y);
-  g.fillStyle = YELLOW; g.fillRect(-150, -210, 300, 420);
-  wave(g, 0, -20, 7.4, INK);
-  g.fillStyle = INK; g.textAlign = 'center'; words(g, 'NetWorker', 0, 128, '850 34px "Archivo Wide"', -1);
+  g.fillStyle = '#FBFBF9'; g.fillRect(-150, -210, 300, 420);
+  g.fillStyle = INK; g.textAlign = 'center'; words(g, 'NetWorker', 0, -134, '850 17px "Archivo Wide"', -.3);
+  // The sticker's shadow on the paper.
+  for (const [dx, dy, b, a] of [[-4, 4, 7, .3], [-1.500, 1.500, 3, .4]]) { g.save(); g.shadowColor = `rgba(20,26,20,${a})`; g.shadowBlur = b * k; g.shadowOffsetX = (1000 + dx) * k; g.shadowOffsetY = dy * k; g.beginPath(); g.arc(SPOT.x - 1000, SPOT.y, SPOT.r - .5, 0, 7); g.fill(); g.restore(); }
   return c;
 }
 export function sticker(k) {

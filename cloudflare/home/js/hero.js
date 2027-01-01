@@ -29,10 +29,10 @@ export async function mount(el, ctx) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   new IntersectionObserver(l => { if (l.at(-1).intersectionRatio < .35) closeSheet(); }, { rootMargin: '-1px', threshold: [0, .35, .7] }).observe(el);
 
-  /* One ripple from the sticker. Letters it passes are knocked outward and spring back. The canvas lights the same ring. */
+  /* One ripple from the "Tap here" mark, with the sticker behind it. Letters it passes are knocked outward and spring back. The canvas lights the same ring. */
   const letters = headline(h1);
   function connect() {
-    const r = tap.getBoundingClientRect(), o = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, first = !taps++;
+    const r = tap.getBoundingClientRect(), o = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .84, first = !taps++;
     status.textContent = first ? "That's a tap. This is what guests see." : 'Each pair counts once.';
     ctx.emit('tap', { first, x, y });
     ctx.sound.play('tap');
@@ -44,7 +44,7 @@ export async function mount(el, ctx) {
     }
     showProfile(first);
   }
-  tap.addEventListener('click', e => { if (e.detail && badge?.dragged()) return;   // letting go over the sticker after a swing isn't a tap
+  tap.addEventListener('click', e => { if (e.detail && badge?.dragged()) return;   // letting go of the badge after a swing isn't a tap
     badge?.press(); connect(); });
 
   if (!ctx.gl) return el.classList.add('plain');

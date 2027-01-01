@@ -67,12 +67,12 @@ void main(){
   vec2 print=textureGrad(uSheet,uv,dx,dy).rg;
   vec2 mine=texture2D(uYou,vec2((p.x+.46)/.92,(1.13-p.y)/.4025),-.6).rg;
   if(abs(vFront)>.5){
-    if(you){ col=mix(STICKER,vec3(1.),cut(-edge-.052)); print=mine*step(abs(p.x),.46)*step(.7275,p.y)*step(p.y,1.13); sp=p-vec2(-.21,.34); r=.18; }
+    if(you){ col=mix(STICKER,vec3(1.),cut(-edge-.052)); print=mine*step(abs(p.x),.46)*step(.7275,p.y)*step(p.y,1.13); }
     else print*=step(.6875,p.y)*step(p.y,1.125);
     col=mix(col,INK,print.r); col=mix(col,you?INK:${hex('#4E5B54')},print.g);
-    float d=length(sp)-r*(1.+pop), a=cut(wave(sp/(r*(1.+pop))*17.)*r/17.);
-    col=mix(col,you?INK:STICKER,cut(d)); col=mix(col,you?STICKER:INK,a);
-    // Hello: two rings leave the sticker, like the wave in the logo.
+    float a=cut(wave(sp/(r*(1.+pop))*17.)*r/17.);
+    col=mix(col,INK,a);                                                               // the tap mark; the sticker is behind it
+    // Hello: two rings leave the mark, like the wave in the logo.
     for(float i=0.;i<2.;i++){ float k=(t-i*.13)/.75; if(k>0.&&k<1.) col=mix(col,you?INK:STICKER,cut(abs(length(sp)-r-k*.55)-.022*(1.-k))*(1.-k)); }
     col=mix(col,FELTLO,cut(box(p-vec2(0.,1.205),vec2(.12,.02),.02)));            // slot
     vec2 en=normalize(p-vec2(0.,CH*.5)); col*=1.-.16*smoothstep(-.02,-.002,edge)*smoothstep(-.2,.9,dot(en,vec2(.75,-.6)));
@@ -94,7 +94,7 @@ const SHADE_F = `${COMMON}
 varying vec2 vP;
 void main(){ float h=max(vP.y,0.), w=.012+h*.115, d=box(vP-vec2(0.,CH*.5),vec2(CW,CH)*.5,${n(CARD.r)}); gl_FragColor=vec4((1.-smoothstep(-w,w,d))*mix(1.,.72,h/CH),0.,0.,1.); }`;
 
-/* ---- Threads: a string tied to two stickers. Taut when it snaps on, then it goes slack and drops to the floor. ---- */
+/* ---- Threads: a string tied to two badges. Taut when it snaps on, then it goes slack and drops to the floor. ---- */
 const LINE = `${COMMON}
 attribute vec4 aA, aB, aC, aD; // ends (w = slack, w = strength), grown pulse bend side, twang width flash mine
 uniform vec2 uRes; uniform float uPx;

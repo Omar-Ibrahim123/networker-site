@@ -201,7 +201,7 @@ export function makeCrowd(count) {
     get time() { return time; },
     /** blocks: page words and buttons, always kept clear. light: words on the floor, walked over but not stood on. */
     layout(v, blocks, light, number) { view = v; block = blocks; soft = light; num = number; for (const g of groups) if (blocked(g.x, g.z)) settle(g); },
-    /** Middle of a badge's sticker, where threads tie on. */
+    /** Middle of a badge's tap mark, where threads tie on. */
     sticker: (a, out) => place(a, CARD.sx, CARD.sy, CARD.t, out),
     /** Paused: nobody moves unless the visitor moves them. */
     set hush(v) { hush = v; },
