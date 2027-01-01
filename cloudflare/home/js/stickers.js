@@ -1,4 +1,4 @@
-// Peel a sticker off the sheet and put it on a badge you already have. That's the organizer's whole job, so the visitor does it.
+// Peel a sticker off the sheet and put it on a badge you already have. NetWorker does this before the event; here the visitor gets to try it.
 // The desk, sheet and badges are ordinary HTML; one canvas on top draws the stickers. Positions come from the CSS.
 import { sides, drawSticker, lifted, CURL } from './stickers-peel.js';
 const { sin, cos, PI, max, min, abs, hypot, atan2, exp, sqrt } = Math;

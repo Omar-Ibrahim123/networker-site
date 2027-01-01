@@ -2,6 +2,7 @@
 // Units: the badge is 300 wide and 420 tall, 0,0,0 is its centre at rest, y is up, z is toward you.
 import { Vector3 } from 'three';
 import { makeScene, EYE, WALL } from './hero-scene.js';
+import { SPOT } from './hero-print.js';
 
 const DT = 1 / 240, G = 7600, FAST = 5200, W = 300, H = 420, SLOT = 191.5, LINK = 79, NODES = 13, HALF = 118;
 const V = (x = 0, y = 0, z = 0) => ({ x, y, z, px: x, py: y, pz: z, w: 1 });
@@ -181,7 +182,7 @@ export async function hang(el, { ctx, small, reach, late, fail, rippleAt }) {
   function touchPhone() {
     if (!phone || (!armed && !touching)) return;
     const inside = (x, y, pad) => { const dx = x - phone.x, dy = y - phone.y, c = Math.cos(phone.a), s = Math.sin(phone.a); return Math.abs(dx * c - dy * s) < phone.w / 2 - pad && Math.abs(dx * s + dy * c) < phone.h / 2 - pad; };
-    const now = inside(centre.x - ux.x * 70 - uy.x * 133, centre.y - ux.y * 70 - uy.y * 133, -8) || inside(centre.x, centre.y, 10);
+    const now = inside(centre.x + ux.x * SPOT.x - uy.x * SPOT.y, centre.y + ux.y * SPOT.x - uy.y * SPOT.y, -8) || inside(centre.x, centre.y, 10);
     if (now && !touching && armed) { armed = false; reach(); }
     touching = now;
   }
