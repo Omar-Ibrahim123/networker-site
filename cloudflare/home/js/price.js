@@ -7,7 +7,7 @@ for (let n = 25; n < 100; n += 5) SIZES.push(n);
 for (let n = 100; n < 1000; n += 25) SIZES.push(n);
 for (let n = 1000; n <= 3000; n += 100) SIZES.push(n);
 const MOST = 3000, LEAST = 25;
-const RATE = 1.5, MINIMUM = 150;
+const RATE = 2.5, MINIMUM = 250;
 const cost = n => Math.max(MINIMUM, n * RATE);
 const say = n => n.toLocaleString('en-CA'), dollars = n => '$' + say(Math.round(cost(n)));
 
